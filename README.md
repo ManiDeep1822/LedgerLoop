@@ -66,6 +66,6 @@ Initial local fixture evaluation retrieved and cited the expected source in 4/4 
 
 ### Live pilot verification
 
-On 15 December 2026, the live release check saved synthetic trial `TS-5ffe75290288` to Hindsight Cloud, accepted an identical retry, and retrieved that same failed trial after a fresh HTTPS sign-in. The Groq draft cited the saved trial and generation succeeded without using the template fallback. Antigravity signed off on the verification flow in ToolSwap Development task #4. The run verified the product workflow on loopback HTTPS with synthetic data. A real shop still needs its own deployment origin, access key, and isolated Hindsight bank.
+On 15 December 2026, the final live release check saved synthetic trial `TS-b08c9cbd5623` to Hindsight Cloud, accepted an identical retry, and retrieved that same failed trial after a fresh HTTPS sign-in. ToolSwap supplied the verified result and citation, and Groq generated a follow-up question without falling back. Antigravity signed off on the verification flow and durable quota controls in ToolSwap Development tasks #4 and #5. The run verified the product workflow on loopback HTTPS with synthetic data. A real shop still needs its own deployment origin, access key, and isolated Hindsight bank.
 
 See [collaboration and submission](docs/collaboration.md) for the Band handoff and demo materials.

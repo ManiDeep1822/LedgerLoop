@@ -43,3 +43,4 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .signin label+label{margin-top:12px}
 @media(max-width:720px){main{padding:28px 16px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.compare,.bottom{grid-template-columns:1fr}.panel{padding:16px}}
 @media(max-width:390px){.setup .row{align-items:flex-start;flex-direction:column}.fields{grid-template-columns:1fr}.provider{font-size:.68rem}}
+.draft p{white-space:pre-line}

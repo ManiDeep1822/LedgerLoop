@@ -140,7 +140,6 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
         {!session.private && <article className="panel draft"><h2>Memory off</h2><p>{baseline?.draft || 'Run a comparison to see the handover without trial history.'}</p></article>}
         <article className="panel draft with-memory"><h2>{session.private ? 'Handover draft' : 'Memory on'}</h2>
           {memory?.generation !== 'skipped' && <p>{memory?.draft || 'Matching trial history and the drafted handover appear here.'}</p>}
-          {memory?.generation === 'groq' && memory.evidence.exact.length > 0 && <small>Verified record. {memory.verifiedSummary}</small>}
           {memory?.status === 'unavailable' && <p role="status" className="problem">Trial history could not be checked. Retry the comparison.</p>}
           {memory?.status === 'partial' && <p role="status" className="problem">Some source records could not be loaded. Retry before relying on this handover.</p>}
           {memory?.status === 'awaiting-recall' && <p role="status" className="problem">The latest saved trial has not appeared in recall. Retry before using this handover.</p>}

@@ -74,7 +74,8 @@ try {
     assert.equal(brief.status, 'hindsight', 'Expected Hindsight evidence');
     assert.equal(brief.evidence.exact[0]?.id, id, 'Expected newly saved trial first');
     assert.equal(brief.evidence.exact[0]?.result, 'fail');
-    assert.equal(brief.generation, 'groq', 'Groq must succeed without fallback');
+    assert.equal(brief.generation, 'groq', 'Groq must succeed without fallback' +
+      (brief.generationReason ? ' (' + brief.generationReason + ')' : ''));
     assert.ok(brief.draft.includes('[' + id + ']'), 'Groq draft must cite the saved trial');
     console.log(JSON.stringify({ result: 'passed', newAuthenticatedSession: true, trialId: id, quota: brief.quota }));
   });

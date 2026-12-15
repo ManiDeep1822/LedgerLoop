@@ -69,14 +69,14 @@ test('Groq receives a bounded request, reports numeric quota, and rejects unrela
     if (previous === undefined) delete process.env.GROQ_API_KEY;
     else process.env.GROQ_API_KEY = previous;
   });
-  let citation = trial.id;
+  let question = 'Can the next shift confirm the alignment record?';
   const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
     const body = JSON.parse(options.body);
     assert.equal(body.max_completion_tokens, 450);
     assert.deepEqual(JSON.parse(body.messages[1].content).verifiedTrials, [trial]);
     return Response.json({
-      choices: [{ message: { content: JSON.stringify({ draft: 'Trial failed [' + citation + '].' }) } }],
+      choices: [{ message: { content: question } }],
     }, { headers: {
       'x-ratelimit-limit-requests': '100', 'x-ratelimit-remaining-requests': '42',
       'x-ratelimit-limit-tokens': '8000', 'x-ratelimit-remaining-tokens': '7000',
@@ -91,11 +91,13 @@ test('Groq receives a bounded request, reports numeric quota, and rejects unrela
   assert.equal(fetch.mock.callCount(), 0);
   const result = await brief(memory, setup, 'on', () => trial.id);
   assert.equal(result.generation, 'groq');
+  assert.match(result.draft, /failed in the latest matching trial \[TS-contract\]/);
+  assert.match(result.draft, /Follow-up: Can the next shift confirm the alignment record\?/);
   assert.deepEqual(result.quota, {
     limitRequestsPerDay: '100', remainingRequestsPerDay: '42',
     limitTokensPerMinute: '8000', remainingTokensPerMinute: '7000',
   });
-  citation = 'TS-unrelated';
+  question = 'Should we use the previously approved guide [TS-unrelated]?';
   const fallback = await brief(memory, setup, 'on');
   assert.equal(fallback.generation, 'fallback');
   assert.match(fallback.draft, /\[TS-contract\]/);
