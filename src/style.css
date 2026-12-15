@@ -1,0 +1,40 @@
+:root{font-family:Inter,"Segoe UI",sans-serif;color:#192824;background:#f4f6ef;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px max(5vw,20px);background:#fff;border-bottom:1px solid #dce3d8}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:800}
+.mark{display:grid;place-items:center;border-radius:10px;background:#1c4337;color:#d5f59e;width:36px;height:36px}
+.provider,.result{border-radius:100px;background:#e7eee5;padding:6px 11px;font-size:.78rem;font-weight:700}
+main{max-width:1130px;margin:auto;padding:39px 24px 60px}
+.intro{margin-bottom:26px}
+.eyebrow{color:#35664e;font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.13em}
+h1,h2,h3,p{margin:0 0 10px}
+h1{font-size:clamp(2.1rem,5vw,3.8rem);letter-spacing:-.06em;line-height:1.03}
+h2{font-size:1.1rem;letter-spacing:-.018em}
+h3{margin-top:18px;font-size:.92rem}
+p,small{line-height:1.52;color:#485b54}
+.panel{padding:22px;background:#fff;border:1px solid #dce3d8;border-radius:16px;min-width:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row h2{margin:0}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+.fields,.outcome-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+label{display:grid;gap:7px;font-size:.83rem;font-weight:700}
+input,textarea,select,button{font:inherit}
+input,textarea,select{border:1px solid #cbd6cc;border-radius:8px;background:#fafbf8;color:#192824;padding:10px;min-width:0}
+textarea{resize:vertical}
+button{border:0;border-radius:8px;padding:10px 15px;background:#1c4337;color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.59;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #76a361;outline-offset:2px}
+.compare,.bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.with-memory{background:#e9f4df;border-color:#c0d6b2}
+.draft p:last-child{margin-bottom:0}
+.evidence{margin-top:12px;border:1px solid #dce3d8;border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.evidence p{margin:7px 0 4px}
+.result.pass{color:#245230;background:#dcefd9}
+.result.fail,.result.revoked,.feedback.problem{color:#842f22;background:#faebe5}
+.outcome-fields{grid-template-columns:2fr 1fr;margin:13px 0}
+.outcome button{margin-top:13px}
+.feedback{padding:10px 15px;background:#e4f0d9;border-radius:8px;margin:14px 0 0}
+.problem{color:#842f22}
+@media(max-width:720px){main{padding:28px 16px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.compare,.bottom{grid-template-columns:1fr}.panel{padding:16px}}
+@media(max-width:390px){.setup .row{align-items:flex-start;flex-direction:column}.fields{grid-template-columns:1fr}.provider{font-size:.68rem}}
