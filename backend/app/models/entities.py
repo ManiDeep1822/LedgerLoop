@@ -1,6 +1,16 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 
-from sqlalchemy import JSON, Column, ForeignKeyConstraint, Index, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    CheckConstraint,
+    Column,
+    ForeignKeyConstraint,
+    Index,
+    Numeric,
+    UniqueConstraint,
+)
 from sqlmodel import Field, SQLModel
 
 
@@ -614,3 +624,174 @@ class DocumentJob(SQLModel, table=True):
     idempotency_key: str = Field(index=True)
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
+
+
+# ---------------------------------------------------------------------------
+# ERP-C Deterministic Double-Entry Accounting Engine
+# ---------------------------------------------------------------------------
+
+
+class Account(SQLModel, table=True):
+    __tablename__ = "accounts"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_accounts_org_id"),
+        UniqueConstraint("org_id", "code", name="uq_accounts_org_code"),
+        ForeignKeyConstraint(
+            ["org_id", "parent_account_id"],
+            ["accounts.org_id", "accounts.id"],
+            name="fk_accounts_org_parent",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    code: str = Field(index=True)
+    name: str
+    account_type: str = Field(index=True)  # asset | liability | equity | income | expense
+    parent_account_id: str | None = Field(default=None, index=True)
+    is_control_account: bool = Field(default=False)
+    is_postable: bool = Field(default=True)
+    normal_balance: str = Field(default="debit")  # debit | credit
+    currency_restriction: str | None = Field(default=None)
+    status: str = Field(default="active", index=True)  # active | archived
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class FiscalYear(SQLModel, table=True):
+    __tablename__ = "fiscal_years"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_fy_org_id"),
+        UniqueConstraint("org_id", "name", name="uq_fy_org_name"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    name: str
+    start_date: date
+    end_date: date
+    status: str = Field(default="open", index=True)  # open | closed
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class AccountingPeriod(SQLModel, table=True):
+    __tablename__ = "accounting_periods"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_period_org_id"),
+        UniqueConstraint("org_id", "fiscal_year_id", "period_number", name="uq_period_fy_num"),
+        ForeignKeyConstraint(
+            ["org_id", "fiscal_year_id"],
+            ["fiscal_years.org_id", "fiscal_years.id"],
+            name="fk_period_org_fy",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    fiscal_year_id: str = Field(index=True)
+    name: str
+    period_number: int
+    start_date: date = Field(index=True)
+    end_date: date = Field(index=True)
+    status: str = Field(default="open", index=True)  # open | closed | locked
+    closed_by_user_id: str | None = Field(default=None)
+    closed_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Journal(SQLModel, table=True):
+    __tablename__ = "journals"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_journals_org_id"),
+        UniqueConstraint("org_id", "journal_number", name="uq_journals_org_number"),
+        ForeignKeyConstraint(
+            ["org_id", "period_id"],
+            ["accounting_periods.org_id", "accounting_periods.id"],
+            name="fk_journals_org_period",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    journal_number: str = Field(index=True)
+    journal_type: str = Field(default="manual", index=True)
+    transaction_date: date = Field(index=True)
+    period_id: str = Field(index=True)
+    description: str
+    source_type: str | None = Field(default=None, index=True)
+    source_id: str | None = Field(default=None, index=True)
+    idempotency_key: str | None = Field(default=None, index=True)
+    currency: str = Field(default="INR")
+    exchange_rate: Decimal = Field(
+        default=Decimal("1.000000"),
+        sa_column=Column(Numeric(18, 6), nullable=False),
+    )
+    status: str = Field(default="draft", index=True)  # draft | posted | reversed
+    created_by_user_id: str = Field(foreign_key="users.id")
+    posted_by_user_id: str | None = Field(default=None, foreign_key="users.id")
+    posted_at: datetime | None = Field(default=None, index=True)
+    reversed_journal_id: str | None = Field(default=None)
+    reversed_by_journal_id: str | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class JournalLine(SQLModel, table=True):
+    __tablename__ = "journal_lines"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "journal_id"],
+            ["journals.org_id", "journals.id"],
+            name="fk_jline_org_journal",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "account_id"],
+            ["accounts.org_id", "accounts.id"],
+            name="fk_jline_org_account",
+        ),
+        CheckConstraint("debit_paise >= 0 AND credit_paise >= 0", name="ck_jline_nonneg"),
+        CheckConstraint(
+            "(debit_paise > 0 AND credit_paise = 0) OR (credit_paise > 0 AND debit_paise = 0)",
+            name="ck_jline_dc_exclusive",
+        ),
+        CheckConstraint(
+            "(functional_debit_paise > 0 AND functional_credit_paise = 0) "
+            "OR (functional_credit_paise > 0 AND functional_debit_paise = 0)",
+            name="ck_jline_func_dc_exclusive",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    journal_id: str = Field(index=True)
+    line_number: int
+    account_id: str = Field(index=True)
+    debit_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    credit_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    transaction_currency: str = Field(default="INR")
+    functional_debit_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    functional_credit_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    description: str = Field(default="")
+    vendor_id: str | None = Field(default=None, index=True)
+    customer_ref: str | None = Field(default=None)
+    cost_center: str | None = Field(default=None)
+
+
+class PostingIdempotencyRecord(SQLModel, table=True):
+    __tablename__ = "posting_idempotency_records"
+    __table_args__ = (
+        UniqueConstraint("org_id", "idempotency_key", name="uq_post_idem_org_key"),
+        ForeignKeyConstraint(
+            ["org_id", "journal_id"],
+            ["journals.org_id", "journals.id"],
+            name="fk_post_idem_org_journal",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    idempotency_key: str = Field(index=True)
+    source_type: str
+    source_id: str
+    journal_id: str
+    created_at: datetime = Field(default_factory=utc_now)

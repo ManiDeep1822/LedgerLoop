@@ -234,4 +234,96 @@ test.describe("ERP-A Visual & Functional QA", () => {
 
     expect(consoleErrors).toEqual([]);
   });
+
+  test("captures ERP-C double-entry accounting, COA, periods, journals, GL, and trial balance", async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/onboarding");
+    const unique = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    await page.locator("#org-name").fill(`ERPC Corp ${unique}`);
+    await page.locator("#admin-name").fill("Arjun Mehta");
+    await page.locator("#admin-email").fill(`erpc-${unique}@example.com`);
+    await page.locator("#admin-password").fill("StrongPass123!");
+    await page.getByRole("button", { name: /Create workspace/i }).click();
+    await expect(page.getByRole("heading", { name: "Exceptions" })).toBeVisible({ timeout: 15000 });
+
+    // Enable MFA for CONTROLLER / FINANCE_ADMIN accounting controls
+    await page.goto("/settings/security");
+    await page.getByRole("button", { name: "Set up TOTP MFA" }).click();
+    const secretText = (await page.locator("code").first().textContent())?.trim() ?? "";
+    await page.locator('input[type="text"]').last().fill(generateTotp(secretText));
+    await page.getByRole("button", { name: "Confirm & enable" }).click();
+    await expect(page.getByText("Enabled", { exact: true })).toBeVisible({ timeout: 10000 });
+
+    // 1. Chart of Accounts
+    await page.goto("/accounting/accounts");
+    await expect(page.getByRole("heading", { name: "Chart of Accounts" })).toBeVisible();
+    await expect(page.getByText("Cash & Bank")).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "accounting-coa-1440x900.png") });
+
+    // 2. Fiscal Periods
+    await page.goto("/accounting/periods");
+    await expect(page.getByRole("heading", { name: /Accounting Periods/i })).toBeVisible();
+    await page.getByRole("button", { name: "New Fiscal Year" }).click();
+    await page.getByRole("button", { name: "Create Fiscal Year" }).click();
+    await expect(page.getByText("Apr 2026")).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "accounting-periods-1440x900.png") });
+
+    // 3. Journals: verify live balancing disables Save & Post until balanced
+    await page.goto("/accounting/journals");
+    await expect(page.getByRole("heading", { name: "Journal Entries" })).toBeVisible();
+    await page.getByRole("button", { name: "New Journal" }).click();
+    await page.getByPlaceholder("e.g. Monthly office rent accrual").fill("Opening Capital Cash");
+
+    const line1Acct = page.getByLabel("Line 1 account");
+    const line2Acct = page.getByLabel("Line 2 account");
+    await line1Acct.selectOption({ index: 1 }); // 1100 Cash & Bank
+    await line2Acct.selectOption({ index: 7 }); // 3200 Opening Balance Offset
+
+    await page.getByLabel("Line 1 debit").fill("5000");
+    await page.getByLabel("Line 2 credit").fill("4000");
+    await expect(page.getByText(/Out of balance/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Save & Post/i })).toBeDisabled();
+
+    await page.getByLabel("Line 2 credit").fill("5000");
+    await expect(page.getByText(/Balanced/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Save & Post/i })).toBeEnabled();
+    await page.getByRole("button", { name: /Save & Post/i }).click();
+
+    await expect(page).toHaveURL(/\/accounting\/journals\/JRN-/, { timeout: 15000 });
+    await expect(page.getByText("Immutable", { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "accounting-journal-detail-1440x900.png"),
+    });
+
+    // 4. General Ledger
+    await page.goto("/accounting/ledger");
+    await expect(page.getByRole("heading", { name: "General Ledger" })).toBeVisible();
+    await expect(page.getByText("Opening Capital Cash")).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "accounting-ledger-1440x900.png") });
+
+    // 5. Trial Balance
+    await page.goto("/reports/trial-balance");
+    await expect(page.getByRole("heading", { name: "Trial Balance" })).toBeVisible();
+    await expect(page.getByText("Trial Balance Reconciled")).toBeVisible({ timeout: 10000 });
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "accounting-trial-balance-1440x900.png"),
+    });
+
+    // 6. Accounting Hub Overview
+    await page.goto("/accounting");
+    await expect(
+      page.getByRole("heading", { name: "Double-Entry Accounting Engine" })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "accounting-overview-1440x900.png") });
+
+    expect(consoleErrors).toEqual([]);
+  });
 });

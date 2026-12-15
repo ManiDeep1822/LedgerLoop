@@ -23,6 +23,13 @@ import { InvoicesPage } from "@/features/invoices/InvoicesPage";
 import { InvoiceDetailPage } from "@/features/invoices/InvoiceDetailPage";
 import { DocumentInboxPage } from "@/features/documents/DocumentInboxPage";
 import { DocumentVerificationPage } from "@/features/documents/DocumentVerificationPage";
+import { AccountingOverviewPage } from "@/pages/AccountingOverviewPage";
+import { ChartOfAccountsPage } from "@/pages/ChartOfAccountsPage";
+import { JournalsPage } from "@/pages/JournalsPage";
+import { JournalDetailPage } from "@/pages/JournalDetailPage";
+import { GeneralLedgerPage } from "@/pages/GeneralLedgerPage";
+import { AccountingPeriodsPage } from "@/pages/AccountingPeriodsPage";
+import { TrialBalancePage } from "@/pages/TrialBalancePage";
 
 export function App() {
   return (
@@ -53,6 +60,13 @@ export function App() {
           <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
           <Route path="/inbox/documents" element={<DocumentInboxPage />} />
           <Route path="/inbox/documents/:id" element={<DocumentVerificationPage />} />
+          <Route path="/accounting" element={<AccountingOverviewPage />} />
+          <Route path="/accounting/accounts" element={<ChartOfAccountsPage />} />
+          <Route path="/accounting/journals" element={<JournalsPage />} />
+          <Route path="/accounting/journals/:id" element={<JournalDetailPage />} />
+          <Route path="/accounting/ledger" element={<GeneralLedgerPage />} />
+          <Route path="/accounting/periods" element={<AccountingPeriodsPage />} />
+          <Route path="/reports/trial-balance" element={<TrialBalancePage />} />
         </Route>
       </Route>
     </Routes>

@@ -454,4 +454,132 @@ export const api = {
     }),
   retryDocument: (id: string) =>
     request<Record<string, unknown>>(`/documents/${encodeURIComponent(id)}/retry`, { method: "POST" }),
+
+  // ERP-C Deterministic Double-Entry Accounting
+  listAccounts: (
+    params: { account_type?: string; status?: string; postable_only?: boolean } = {},
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams();
+    if (params.account_type) qs.set("account_type", params.account_type);
+    if (params.status) qs.set("status", params.status);
+    if (params.postable_only) qs.set("postable_only", "true");
+    return request<{ items: Array<Record<string, unknown>> }>(
+      `/accounting/accounts?${qs.toString()}`,
+      { signal }
+    );
+  },
+  bootstrapCoaTemplate: (template = "india_standard") =>
+    request<{ created_count: number; items: Array<Record<string, unknown>> }>(
+      "/accounting/accounts/bootstrap-template",
+      { method: "POST", body: JSON.stringify({ template }) }
+    ),
+  createAccount: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/accounting/accounts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateAccount: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/accounting/accounts/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteAccount: (id: string) =>
+    request<{ deleted: boolean; id: string }>(`/accounting/accounts/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+
+  listFiscalYears: (signal?: AbortSignal) =>
+    request<{
+      fiscal_years: Array<Record<string, unknown>>;
+      periods: Array<Record<string, unknown>>;
+    }>("/accounting/fiscal-years", { signal }),
+  createFiscalYear: (body: Record<string, unknown>) =>
+    request<{ fiscal_year: Record<string, unknown>; periods: Array<Record<string, unknown>> }>(
+      "/accounting/fiscal-years",
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+  listPeriods: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{ items: Array<Record<string, unknown>> }>(
+      `/accounting/periods?${qs.toString()}`,
+      { signal }
+    );
+  },
+  closePeriod: (id: string, reason?: string) =>
+    request<Record<string, unknown>>(`/accounting/periods/${encodeURIComponent(id)}/close`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  reopenPeriod: (id: string, reason?: string) =>
+    request<Record<string, unknown>>(`/accounting/periods/${encodeURIComponent(id)}/reopen`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  lockPeriod: (id: string, reason?: string) =>
+    request<Record<string, unknown>>(`/accounting/periods/${encodeURIComponent(id)}/lock`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+
+  listJournals: (
+    params: { status?: string; period_id?: string; page?: number; page_size?: number } = {},
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    if (params.period_id) qs.set("period_id", params.period_id);
+    if (params.page) qs.set("page", String(params.page));
+    if (params.page_size) qs.set("page_size", String(params.page_size));
+    return request<{ total: number; page: number; page_size: number; items: Array<Record<string, unknown>> }>(
+      `/accounting/journals?${qs.toString()}`,
+      { signal }
+    );
+  },
+  createJournal: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/accounting/journals", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getJournal: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/accounting/journals/${encodeURIComponent(id)}`, { signal }),
+  updateJournal: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/accounting/journals/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  postJournal: (id: string, requireMakerChecker = false) =>
+    request<Record<string, unknown>>(`/accounting/journals/${encodeURIComponent(id)}/post`, {
+      method: "POST",
+      body: JSON.stringify({ require_maker_checker: requireMakerChecker }),
+    }),
+  reverseJournal: (id: string, body: { reversal_date: string; period_id: string; description?: string }) =>
+    request<{ original: Record<string, unknown>; reversal: Record<string, unknown> }>(
+      `/accounting/journals/${encodeURIComponent(id)}/reverse`,
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+
+  getGeneralLedger: (
+    params: { account_id: string; from_date?: string; to_date?: string; page?: number },
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams();
+    qs.set("account_id", params.account_id);
+    if (params.from_date) qs.set("from_date", params.from_date);
+    if (params.to_date) qs.set("to_date", params.to_date);
+    if (params.page) qs.set("page", String(params.page));
+    return request<Record<string, unknown>>(`/accounting/ledger?${qs.toString()}`, { signal });
+  },
+
+  getTrialBalance: (
+    params: { period_id?: string; from_date?: string; to_date?: string } = {},
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams();
+    if (params.period_id) qs.set("period_id", params.period_id);
+    if (params.from_date) qs.set("from_date", params.from_date);
+    if (params.to_date) qs.set("to_date", params.to_date);
+    return request<Record<string, unknown>>(`/reports/trial-balance?${qs.toString()}`, { signal });
+  },
 };
