@@ -72,8 +72,7 @@ def classify_evidence(
     ]
 
     if any(
-        item.superseded or item.policy_version != current_policy_version
-        for item in unique_cases
+        item.superseded or item.policy_version != current_policy_version for item in unique_cases
     ):
         flags.append("superseded_precedent_excluded")
 

@@ -102,12 +102,10 @@ def list_exceptions(
 
     cases = session.exec(stmt.order_by(ExceptionCase.updated_at.desc())).all()
     vendors = {
-        v.id: v
-        for v in session.exec(select(Vendor).where(Vendor.org_id == auth.org_id)).all()
+        v.id: v for v in session.exec(select(Vendor).where(Vendor.org_id == auth.org_id)).all()
     }
     invoices = {
-        i.id: i
-        for i in session.exec(select(Invoice).where(Invoice.org_id == auth.org_id)).all()
+        i.id: i for i in session.exec(select(Invoice).where(Invoice.org_id == auth.org_id)).all()
     }
 
     rows = []

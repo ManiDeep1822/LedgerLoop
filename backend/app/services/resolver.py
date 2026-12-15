@@ -114,9 +114,7 @@ def generate_case_proposal(
     vendor = session.exec(
         select(Vendor).where(Vendor.id == case.vendor_id, Vendor.org_id == org_id)
     ).first()
-    policy = session.exec(
-        select(Policy).where(Policy.is_current, Policy.org_id == org_id)
-    ).first()
+    policy = session.exec(select(Policy).where(Policy.is_current, Policy.org_id == org_id)).first()
     reviewer = session.get(Reviewer, reviewer_id)
     if reviewer is None and reviewer_limit_paise is not None:
         reviewer = Reviewer(
@@ -129,13 +127,9 @@ def generate_case_proposal(
     if invoice is None or vendor is None or policy is None:
         raise AppError(500, "MISSING_DOMAIN_RECORDS", "Required case records are incomplete.")
 
-    inv_items = session.exec(
-        select(InvoiceItem).where(InvoiceItem.invoice_id == invoice.id)
-    ).all()
+    inv_items = session.exec(select(InvoiceItem).where(InvoiceItem.invoice_id == invoice.id)).all()
     po = session.get(PurchaseOrder, invoice.po_id) if invoice.po_id else None
-    po_items = (
-        session.exec(select(POItem).where(POItem.po_id == po.id)).all() if po else []
-    )
+    po_items = session.exec(select(POItem).where(POItem.po_id == po.id)).all() if po else []
     grns = (
         session.exec(select(GoodsReceiptNote).where(GoodsReceiptNote.po_id == po.id)).all()
         if po
@@ -143,13 +137,9 @@ def generate_case_proposal(
     )
     grn_ids = [g.id for g in grns]
     grn_items = (
-        session.exec(select(GRNItem).where(GRNItem.grn_id.in_(grn_ids))).all()
-        if grn_ids
-        else []
+        session.exec(select(GRNItem).where(GRNItem.grn_id.in_(grn_ids))).all() if grn_ids else []
     )
-    siblings = session.exec(
-        select(Invoice).where(Invoice.vendor_id == vendor.id)
-    ).all()
+    siblings = session.exec(select(Invoice).where(Invoice.vendor_id == vendor.id)).all()
 
     match_res = match_invoice_three_way(
         invoice=invoice,
@@ -191,9 +181,7 @@ def generate_case_proposal(
     extra_flags: list[str] = []
     if llm_res.recommendation is None:
         raw_action = "escalate"
-        rationale = (
-            f"Safe escalation fallback: model generation unavailable ({llm_res.error})."
-        )
+        rationale = f"Safe escalation fallback: model generation unavailable ({llm_res.error})."
         cited_ids: list[str] = []
         extra_flags.append("model_fallback_escalation")
     else:

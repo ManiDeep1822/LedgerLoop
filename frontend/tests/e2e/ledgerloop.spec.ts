@@ -78,6 +78,10 @@ test.describe("LedgerLoop ERP-A authenticated workflows", () => {
     await page.getByRole("button", { name: "Set up TOTP MFA" }).click();
     const secretText = (await page.locator("code").first().textContent())?.trim() ?? "";
     expect(secretText.length).toBeGreaterThan(10);
+    // Avoid 30s TOTP boundary rollover
+    if (Math.floor(Date.now() / 1000) % 30 >= 27) {
+      await page.waitForTimeout(3500);
+    }
     await page.locator('input[type="text"]').last().fill(generateTotp(secretText));
     await page.getByRole("button", { name: "Confirm & enable" }).click();
     await expect(page.getByText("Enabled", { exact: true })).toBeVisible({ timeout: 10000 });

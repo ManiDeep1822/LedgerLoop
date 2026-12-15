@@ -16,6 +16,7 @@ from app.models.entities import Organization, OrganizationMembership, SessionFam
 ACCESS_COOKIE = "ll_access_token"
 REFRESH_COOKIE = "ll_refresh_token"
 CSRF_COOKIE = "ll_csrf_token"
+WRITE_ROLES = ("AP_ANALYST", "AP_LEAD", "CONTROLLER", "FINANCE_ADMIN")
 
 
 @dataclass(frozen=True)

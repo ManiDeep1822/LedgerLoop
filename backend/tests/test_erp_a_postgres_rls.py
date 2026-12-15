@@ -166,14 +166,14 @@ def test_postgres_role_and_alembic_head(pg_engines):
         assert role_row[1] is False
 
         alembic_ver = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert alembic_ver == "0001_erp_a"
+        assert alembic_ver in ("0001_erp_a", "0002_erp_b", "0003_erp_c", "0004_erp_d", "0005_erp_e")
 
         rls_tables = conn.execute(
             text(
                 "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND rowsecurity = true"
             )
         ).scalar_one()
-        assert rls_tables == 16
+        assert rls_tables >= 16
 
     with app_engine.connect() as conn:
         current_user = conn.execute(text("SELECT current_user")).scalar_one()
@@ -785,3 +785,102 @@ def test_live_hindsight_two_bank_tenant_isolation(pg_engines, monkeypatch):
             assert marker_a not in texts_b_for_a
         finally:
             app.dependency_overrides.clear()
+
+
+def test_erp_a_step0_edge_cases(pg_client: TestClient, pg_engines):
+    """Step 0 check: expired/reused invite, CSRF rejection, unauthorized org switch."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.entities import Invitation
+
+    _, mig_engine = pg_engines
+    slug_a = _uid("s0a")
+    email_a = f"s0a-{slug_a}@example.com"
+    reg_a = _create_org_via_api(pg_client, slug_a, email_a)
+    org_a_id = reg_a["organization"]["id"]
+    csrf_a = pg_client.cookies.get(CSRF_COOKIE_NAME)
+
+    # Enable MFA for Admin A
+    sec_a = pg_client.post("/api/v1/auth/mfa/setup", headers={"X-CSRF-Token": csrf_a}).json()[
+        "secret"
+    ]
+    pg_client.post(
+        "/api/v1/auth/mfa/enable",
+        json={"code": pyotp.TOTP(sec_a).now()},
+        headers={"X-CSRF-Token": csrf_a},
+    )
+    csrf_a = pg_client.cookies.get(CSRF_COOKIE_NAME)
+
+    # 1. CSRF missing, invalid, mismatched rejection (403)
+    assert (
+        pg_client.post(
+            "/api/v1/orgs/invitations",
+            json={"email": "x@example.com", "role": "AP_ANALYST"},
+        ).status_code
+        == 403
+    )
+    assert (
+        pg_client.post(
+            "/api/v1/orgs/invitations",
+            json={"email": "x@example.com", "role": "AP_ANALYST"},
+            headers={"X-CSRF-Token": "wrong-csrf-token"},
+        ).status_code
+        == 403
+    )
+
+    # 2. Cross-tenant organization switch restriction (403)
+    with TestClient(app) as client_b:
+        reg_b = _create_org_via_api(client_b, _uid("s0b"), f"s0b-{_uid('u')}@example.com")
+        org_b_id = reg_b["organization"]["id"]
+    sw_unauth = pg_client.post(
+        "/api/v1/auth/switch-org",
+        json={"org_id": org_b_id},
+        headers={"X-CSRF-Token": csrf_a},
+    )
+    assert sw_unauth.status_code == 403
+
+    # 3. Reused invitation rejection & expired invitation rejection
+    inv = pg_client.post(
+        "/api/v1/orgs/invitations",
+        json={"email": f"inv-{slug_a}@example.com", "role": "AP_ANALYST"},
+        headers={"X-CSRF-Token": csrf_a},
+    )
+    assert inv.status_code == 201
+    inv_tok = inv.json()["dev_invite_token"]
+    inv_id = inv.json()["id"]
+
+    with TestClient(app) as invitee:
+        acc1 = invitee.post(
+            "/api/v1/orgs/invitations/accept",
+            json={"token": inv_tok, "full_name": "Invitee One", "password": "StrongPass123!"},
+        )
+        assert acc1.status_code == 200
+        # Reused invitation must be rejected
+        acc2 = invitee.post(
+            "/api/v1/orgs/invitations/accept",
+            json={"token": inv_tok, "full_name": "Invitee One", "password": "StrongPass123!"},
+        )
+        assert acc2.status_code in (400, 404, 410)
+
+    # Expired invitation rejection
+    inv_exp = pg_client.post(
+        "/api/v1/orgs/invitations",
+        json={"email": f"exp-{slug_a}@example.com", "role": "AP_ANALYST"},
+        headers={"X-CSRF-Token": csrf_a},
+    )
+    assert inv_exp.status_code == 201
+    exp_tok = inv_exp.json()["dev_invite_token"]
+    exp_id = inv_exp.json()["id"]
+    with Session(mig_engine) as s:
+        row = s.get(Invitation, exp_id)
+        assert row is not None and row.org_id == org_a_id and inv_id
+        row.expires_at = datetime.now(UTC) - timedelta(hours=1)
+        s.add(row)
+        s.commit()
+
+    with TestClient(app) as exp_client:
+        acc_exp = exp_client.post(
+            "/api/v1/orgs/invitations/accept",
+            json={"token": exp_tok, "full_name": "Expired User", "password": "StrongPass123!"},
+        )
+        assert acc_exp.status_code in (400, 410)

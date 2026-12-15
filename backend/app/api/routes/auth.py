@@ -43,6 +43,9 @@ from app.models.entities import (
     User,
     Vendor,
 )
+from app.services.accounting import seed_starter_coa
+from app.services.approvals import seed_default_approval_workflow
+from app.services.tax import seed_default_indian_tax_rules
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -239,6 +242,9 @@ def register_organization(
     session.add(default_policy)
     session.add(default_vendor)
     session.add(verify_tok)
+    seed_starter_coa(session, org.id, actor_user_id=user.id)
+    seed_default_indian_tax_rules(session, org.id, actor_user_id=user.id)
+    seed_default_approval_workflow(session, org.id, actor_user_id=user.id)
 
     _issue_session_cookies(
         response=response,
@@ -570,9 +576,7 @@ def confirm_password_reset(
     session: Annotated[Session, Depends(get_session)],
 ):
     tok = session.exec(
-        select(PasswordResetToken).where(
-            PasswordResetToken.token_hash == hash_token(body.token)
-        )
+        select(PasswordResetToken).where(PasswordResetToken.token_hash == hash_token(body.token))
     ).first()
     now = datetime.now(UTC)
     if tok is None or tok.used_at is not None or _ensure_utc(tok.expires_at) < now:

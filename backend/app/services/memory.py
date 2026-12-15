@@ -76,9 +76,7 @@ def process_single_operation(
     set_tenant_context(session, op.org_id)
     now = datetime.now(UTC)
     if op.status == "processing" and op.provider_operation_id:
-        poll = adapter.operation_status(
-            bank_id=op.bank_id, operation_id=op.provider_operation_id
-        )
+        poll = adapter.operation_status(bank_id=op.bank_id, operation_id=op.provider_operation_id)
         op.status = poll.status
         op.last_error = poll.error
         op.updated_at = now
@@ -111,9 +109,7 @@ def process_single_operation(
         session.commit()
         return op
 
-    content, tags, metadata = _build_retention_document(
-        case=case, vendor=vendor, decision=decision
-    )
+    content, tags, metadata = _build_retention_document(case=case, vendor=vendor, decision=decision)
     adapter.bootstrap_bank(op.bank_id)
     res = adapter.retain_resolution(
         bank_id=op.bank_id,

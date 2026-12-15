@@ -3,12 +3,22 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  BookOpen,
+  Building2,
+  CalendarRange,
+  ClipboardCheck,
   Database,
+  FileInput,
   FileSpreadsheet,
+  FileText,
   FlaskConical,
+  Landmark,
+  Layers,
   LayoutGrid,
   LogOut,
   Menu,
+  PackageCheck,
+  Scale,
   Shield,
   Users,
   X,
@@ -22,6 +32,43 @@ const NAV_ITEMS = [
   { to: "/exceptions", label: "Exceptions", icon: FileSpreadsheet },
   { to: "/memory", label: "Memory", icon: Database },
   { to: "/activity", label: "Activity", icon: Activity },
+];
+
+const ERP_ITEMS = [
+  { to: "/vendors", label: "Vendors", icon: Building2 },
+  { to: "/procurement/purchase-orders", label: "Purchase Orders", icon: ClipboardCheck },
+  { to: "/procurement/goods-receipts", label: "Goods Receipts", icon: PackageCheck },
+  { to: "/invoices", label: "Invoices", icon: FileText },
+  { to: "/inbox/documents", label: "Document Inbox", icon: FileInput },
+];
+
+const ACCOUNTING_ITEMS = [
+  { to: "/accounting", label: "Accounting Hub", icon: Landmark },
+  { to: "/accounting/accounts", label: "Chart of Accounts", icon: Layers },
+  { to: "/accounting/journals", label: "Journals", icon: BookOpen },
+  { to: "/accounting/periods", label: "Fiscal Periods", icon: CalendarRange },
+  { to: "/accounting/ledger", label: "General Ledger", icon: FileSpreadsheet },
+  { to: "/reports/trial-balance", label: "Trial Balance", icon: Scale },
+];
+
+const TAX_ITEMS = [
+  { to: "/tax", label: "Tax Hub", icon: Shield },
+  { to: "/tax/gst", label: "GST Calculator", icon: FileText },
+  { to: "/tax/tds", label: "TDS Calculator", icon: FileSpreadsheet },
+  { to: "/tax/itc", label: "ITC Register", icon: ClipboardCheck },
+  { to: "/tax/reconciliation", label: "GSTR-2B Recon", icon: Database },
+  { to: "/tax/rules", label: "Tax Rules", icon: Layers },
+  { to: "/reports/gst", label: "GST Report", icon: FileText },
+  { to: "/reports/tds", label: "TDS Report", icon: FileText },
+];
+
+const AP_PAYMENTS_ITEMS = [
+  { to: "/approvals", label: "Approvals Inbox", icon: ClipboardCheck },
+  { to: "/settings/approval-workflows", label: "Approval Policies", icon: Shield },
+  { to: "/payables", label: "Payables Subledger", icon: FileSpreadsheet },
+  { to: "/payables/aging", label: "AP Aging", icon: CalendarRange },
+  { to: "/payments", label: "Payment Batches", icon: Landmark },
+  { to: "/reports/accounts-payable", label: "AP & GL Recon", icon: Scale },
 ];
 
 const EVAL_ITEMS = [{ to: "/learning-lab", label: "Learning Lab", icon: FlaskConical }];
@@ -55,6 +102,43 @@ export function AppShell() {
     if (location.pathname.startsWith("/learning-lab")) return "Evaluation / Learning Lab";
     if (location.pathname.startsWith("/settings/team")) return "Settings / Team & Roles";
     if (location.pathname.startsWith("/settings/security")) return "Settings / Security & MFA";
+    if (location.pathname.startsWith("/vendors")) return "Master Data / Vendors";
+    if (location.pathname.startsWith("/procurement/purchase-orders"))
+      return "Procurement / Purchase Orders";
+    if (location.pathname.startsWith("/procurement/goods-receipts"))
+      return "Procurement / Goods Receipts";
+    if (location.pathname.startsWith("/invoices")) return "Accounts Payable / Invoices";
+    if (location.pathname.startsWith("/inbox/documents")) return "Ingestion / Document Inbox";
+    if (location.pathname.startsWith("/accounting/accounts")) return "Accounting / Chart of Accounts";
+    if (location.pathname.startsWith("/accounting/journals/"))
+      return `Accounting / Journals / ${location.pathname.replace("/accounting/journals/", "")}`;
+    if (location.pathname.startsWith("/accounting/journals")) return "Accounting / Journals";
+    if (location.pathname.startsWith("/accounting/periods")) return "Accounting / Fiscal Periods";
+    if (location.pathname.startsWith("/accounting/ledger")) return "Accounting / General Ledger";
+    if (location.pathname.startsWith("/accounting")) return "Accounting / Overview";
+    if (location.pathname.startsWith("/reports/trial-balance")) return "Reports / Trial Balance";
+    if (location.pathname.startsWith("/reports/gst")) return "Reports / GST Purchase Register";
+    if (location.pathname.startsWith("/reports/tds")) return "Reports / TDS Deduction Register";
+    if (location.pathname.startsWith("/tax/gst")) return "Tax & Compliance / GST Engine";
+    if (location.pathname.startsWith("/tax/tds")) return "Tax & Compliance / TDS Engine";
+    if (location.pathname.startsWith("/tax/itc")) return "Tax & Compliance / ITC Register";
+    if (location.pathname.startsWith("/tax/reconciliation")) return "Tax & Compliance / GSTR-2B Recon";
+    if (location.pathname.startsWith("/tax/rules/")) return "Tax & Compliance / Rule Detail";
+    if (location.pathname.startsWith("/tax/rules")) return "Tax & Compliance / Tax Rules";
+    if (location.pathname.startsWith("/tax")) return "Tax & Compliance / Hub";
+    if (location.pathname.startsWith("/approvals/")) return "Approvals / Review";
+    if (location.pathname.startsWith("/approvals")) return "Approvals / Inbox";
+    if (location.pathname.startsWith("/settings/approval-workflows"))
+      return "Settings / Approval Workflows";
+    if (location.pathname.startsWith("/payables/aging")) return "Accounts Payable / Aging";
+    if (location.pathname.startsWith("/payables/")) return "Accounts Payable / Payable Detail";
+    if (location.pathname.startsWith("/payables")) return "Accounts Payable / Subledger";
+    if (location.pathname.includes("/statement")) return "Vendors / Statement";
+    if (location.pathname.startsWith("/payments/new")) return "Payments / New Batch";
+    if (location.pathname.startsWith("/payments/")) return "Payments / Batch Detail";
+    if (location.pathname.startsWith("/payments")) return "Payments / Batches";
+    if (location.pathname.startsWith("/reports/accounts-payable"))
+      return "Reports / Accounts Payable";
     return "Workspace";
   })();
 
@@ -142,6 +226,109 @@ export function AppShell() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Procurement &amp; AP
+          </div>
+          {ERP_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Accounting &amp; GL
+          </div>
+          {ACCOUNTING_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/accounting"}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Tax &amp; Compliance
+          </div>
+          {TAX_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/tax"}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Approvals &amp; Payments
+          </div>
+          {AP_PAYMENTS_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/payables" || item.to === "/payments" || item.to === "/approvals"}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(

@@ -312,4 +312,451 @@ export const api = {
       `/evaluation/runs/${encodeURIComponent(runId)}`,
       { signal }
     ),
+
+  // ERP-B Vendors
+  listVendors: (params: { q?: string; status?: string; page?: number } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    if (params.status) qs.set("status", params.status);
+    if (params.page) qs.set("page", String(params.page));
+    return request<{ items: Array<Record<string, unknown>>; total: number }>(`/vendors?${qs.toString()}`, {
+      signal,
+    });
+  },
+  createVendor: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/vendors", { method: "POST", body: JSON.stringify(body) }),
+  getVendor: (id: string, signal?: AbortSignal) =>
+    request<{
+      vendor: Record<string, unknown>;
+      bank_change_requests: Array<Record<string, unknown>>;
+      documents: Array<Record<string, unknown>>;
+      audit_events: Array<Record<string, unknown>>;
+    }>(`/vendors/${encodeURIComponent(id)}`, { signal }),
+  updateVendor: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  archiveVendor: (id: string) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(id)}/archive`, { method: "POST" }),
+  activateVendor: (id: string) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(id)}/activate`, {
+      method: "POST",
+    }),
+  requestBankChange: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(id)}/bank-change-requests`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  reviewBankChange: (vendorId: string, reqId: string, body: { decision: string; note?: string }) =>
+    request<Record<string, unknown>>(
+      `/vendors/${encodeURIComponent(vendorId)}/bank-change-requests/${encodeURIComponent(reqId)}/review`,
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+
+  // ERP-B Procurement (PO & GRN)
+  listPurchaseOrders: (params: { status?: string; q?: string } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    if (params.q) qs.set("q", params.q);
+    return request<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/procurement/purchase-orders?${qs.toString()}`,
+      { signal }
+    );
+  },
+  createPurchaseOrder: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/procurement/purchase-orders", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getPurchaseOrder: (id: string, signal?: AbortSignal) =>
+    request<{
+      purchase_order: Record<string, unknown>;
+      items: Array<Record<string, unknown>>;
+      goods_receipts: Array<Record<string, unknown>>;
+      documents: Array<Record<string, unknown>>;
+      audit_events: Array<Record<string, unknown>>;
+    }>(`/procurement/purchase-orders/${encodeURIComponent(id)}`, { signal }),
+  issuePurchaseOrder: (id: string) =>
+    request<Record<string, unknown>>(`/procurement/purchase-orders/${encodeURIComponent(id)}/issue`, {
+      method: "POST",
+    }),
+  cancelPurchaseOrder: (id: string) =>
+    request<Record<string, unknown>>(`/procurement/purchase-orders/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+    }),
+  listGoodsReceipts: (poId = "", signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>(
+      `/procurement/goods-receipts${poId ? `?po_id=${encodeURIComponent(poId)}` : ""}`,
+      { signal }
+    ),
+  createGoodsReceipt: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/procurement/goods-receipts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  // ERP-B Invoices
+  listInvoices: (params: { q?: string; source_type?: string } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    if (params.source_type) qs.set("source_type", params.source_type);
+    return request<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/invoices?${qs.toString()}`,
+      { signal }
+    );
+  },
+  createManualInvoice: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/invoices", { method: "POST", body: JSON.stringify(body) }),
+  getInvoice: (id: string, signal?: AbortSignal) =>
+    request<{
+      invoice: Record<string, unknown>;
+      items: Array<Record<string, unknown>>;
+      exception_case: Record<string, unknown> | null;
+    }>(`/invoices/${encodeURIComponent(id)}`, { signal }),
+
+  // ERP-B Documents & Extraction Verification
+  listDocuments: (params: { pipeline_status?: string } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.pipeline_status) qs.set("pipeline_status", params.pipeline_status);
+    return request<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/documents?${qs.toString()}`,
+      { signal }
+    );
+  },
+  uploadDocument: async (formData: FormData) => {
+    const csrfMatch = document.cookie.match(/(?:^|;\s*)ll_csrf_token=([^;]+)/);
+    const headers: Record<string, string> = {};
+    if (csrfMatch) headers["X-CSRF-Token"] = decodeURIComponent(csrfMatch[1]);
+    const res = await fetch("/api/v1/documents/upload", {
+      method: "POST",
+      credentials: "include",
+      headers,
+      body: formData,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => null);
+      throw new ApiError(res.status, errBody?.error?.code ?? "UPLOAD_FAILED", errBody?.error?.message ?? "Upload failed.");
+    }
+    return res.json() as Promise<{ document: Record<string, unknown>; duplicate_of: string | null }>;
+  },
+  getDocument: (id: string, signal?: AbortSignal) =>
+    request<{
+      document: Record<string, unknown>;
+      versions: Array<Record<string, unknown>>;
+      jobs: Array<Record<string, unknown>>;
+      audit_events: Array<Record<string, unknown>>;
+    }>(`/documents/${encodeURIComponent(id)}`, { signal }),
+  verifyDocument: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/documents/${encodeURIComponent(id)}/verify`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  retryDocument: (id: string) =>
+    request<Record<string, unknown>>(`/documents/${encodeURIComponent(id)}/retry`, { method: "POST" }),
+
+  // ERP-C Deterministic Double-Entry Accounting
+  listAccounts: (
+    params: { account_type?: string; status?: string; postable_only?: boolean } = {},
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams();
+    if (params.account_type) qs.set("account_type", params.account_type);
+    if (params.status) qs.set("status", params.status);
+    if (params.postable_only) qs.set("postable_only", "true");
+    return request<{ items: Array<Record<string, unknown>> }>(
+      `/accounting/accounts?${qs.toString()}`,
+      { signal }
+    );
+  },
+  bootstrapCoaTemplate: (template = "india_standard") =>
+    request<{ created_count: number; items: Array<Record<string, unknown>> }>(
+      "/accounting/accounts/bootstrap-template",
+      { method: "POST", body: JSON.stringify({ template }) }
+    ),
+  createAccount: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/accounting/accounts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateAccount: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/accounting/accounts/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteAccount: (id: string) =>
+    request<{ deleted: boolean; id: string }>(`/accounting/accounts/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+
+  listFiscalYears: (signal?: AbortSignal) =>
+    request<{
+      fiscal_years: Array<Record<string, unknown>>;
+      periods: Array<Record<string, unknown>>;
+    }>("/accounting/fiscal-years", { signal }),
+  createFiscalYear: (body: Record<string, unknown>) =>
+    request<{ fiscal_year: Record<string, unknown>; periods: Array<Record<string, unknown>> }>(
+      "/accounting/fiscal-years",
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+  listPeriods: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{ items: Array<Record<string, unknown>> }>(
+      `/accounting/periods?${qs.toString()}`,
+      { signal }
+    );
+  },
+  closePeriod: (id: string, reason?: string) =>
+    request<Record<string, unknown>>(`/accounting/periods/${encodeURIComponent(id)}/close`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  reopenPeriod: (id: string, reason?: string) =>
+    request<Record<string, unknown>>(`/accounting/periods/${encodeURIComponent(id)}/reopen`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  lockPeriod: (id: string, reason?: string) =>
+    request<Record<string, unknown>>(`/accounting/periods/${encodeURIComponent(id)}/lock`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+
+  listJournals: (
+    params: { status?: string; period_id?: string; page?: number; page_size?: number } = {},
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    if (params.period_id) qs.set("period_id", params.period_id);
+    if (params.page) qs.set("page", String(params.page));
+    if (params.page_size) qs.set("page_size", String(params.page_size));
+    return request<{ total: number; page: number; page_size: number; items: Array<Record<string, unknown>> }>(
+      `/accounting/journals?${qs.toString()}`,
+      { signal }
+    );
+  },
+  createJournal: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/accounting/journals", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getJournal: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/accounting/journals/${encodeURIComponent(id)}`, { signal }),
+  updateJournal: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/accounting/journals/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  postJournal: (id: string, requireMakerChecker = false) =>
+    request<Record<string, unknown>>(`/accounting/journals/${encodeURIComponent(id)}/post`, {
+      method: "POST",
+      body: JSON.stringify({ require_maker_checker: requireMakerChecker }),
+    }),
+  reverseJournal: (id: string, body: { reversal_date: string; period_id: string; description?: string }) =>
+    request<{ original: Record<string, unknown>; reversal: Record<string, unknown> }>(
+      `/accounting/journals/${encodeURIComponent(id)}/reverse`,
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+
+  getGeneralLedger: (
+    params: { account_id: string; from_date?: string; to_date?: string; page?: number },
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams();
+    qs.set("account_id", params.account_id);
+    if (params.from_date) qs.set("from_date", params.from_date);
+    if (params.to_date) qs.set("to_date", params.to_date);
+    if (params.page) qs.set("page", String(params.page));
+    return request<Record<string, unknown>>(`/accounting/ledger?${qs.toString()}`, { signal });
+  },
+
+  getTrialBalance: (
+    params: { period_id?: string; from_date?: string; to_date?: string } = {},
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams();
+    if (params.period_id) qs.set("period_id", params.period_id);
+    if (params.from_date) qs.set("from_date", params.from_date);
+    if (params.to_date) qs.set("to_date", params.to_date);
+    return request<Record<string, unknown>>(`/reports/trial-balance?${qs.toString()}`, { signal });
+  },
+
+  // ERP-D Versioned Indian Tax & Compliance
+  getTaxOverview: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/tax/overview", { signal }),
+  listTaxRegistrations: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/tax/registrations", { signal }),
+  createTaxRegistration: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/tax/registrations", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listTaxRules: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{
+      items: Array<Record<string, unknown>>;
+      regimes: Array<Record<string, unknown>>;
+      categories: Array<Record<string, unknown>>;
+      sources: Array<Record<string, unknown>>;
+    }>(`/tax/rules?${qs.toString()}`, { signal });
+  },
+  getTaxRuleDetail: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/tax/rules/${encodeURIComponent(id)}`, { signal }),
+  bootstrapTaxRules: () =>
+    request<{ regimes: number; rules: number }>("/tax/rules/bootstrap", { method: "POST" }),
+  createTaxRule: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/tax/rules", { method: "POST", body: JSON.stringify(body) }),
+  transitionTaxRule: (id: string, action: "review" | "activate" | "supersede") =>
+    request<Record<string, unknown>>(`/tax/rules/${encodeURIComponent(id)}/${action}`, {
+      method: "POST",
+    }),
+  listHsnSac: (signal?: AbortSignal) =>
+    request<{ hsn: Array<Record<string, unknown>>; sac: Array<Record<string, unknown>> }>(
+      "/tax/hsn-sac",
+      { signal }
+    ),
+  listTaxCalculations: (params: { tax_domain?: string; invoice_id?: string } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.tax_domain) qs.set("tax_domain", params.tax_domain);
+    if (params.invoice_id) qs.set("invoice_id", params.invoice_id);
+    return request<{ items: Array<Record<string, unknown>> }>(`/tax/calculations?${qs.toString()}`, {
+      signal,
+    });
+  },
+  computeInvoiceGst: (invoiceId: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/tax/invoices/${encodeURIComponent(invoiceId)}/compute-gst`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  computeInvoiceTds: (invoiceId: string, body: Record<string, unknown>) =>
+    request<{ calculation: Record<string, unknown>; deduction: Record<string, unknown> | null }>(
+      `/tax/invoices/${encodeURIComponent(invoiceId)}/compute-tds`,
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+  listItc: (eligibilityStatus?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (eligibilityStatus) qs.set("eligibility_status", eligibilityStatus);
+    return request<{ items: Array<Record<string, unknown>> }>(`/tax/itc?${qs.toString()}`, { signal });
+  },
+  updateItc: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/tax/itc/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  listTaxReconciliation: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/tax/reconciliation", { signal }),
+  importGstr2bCsv: (csvText: string, periodCode?: string) =>
+    request<{ imported_count: number }>("/tax/reconciliation/gstr2b-import", {
+      method: "POST",
+      body: JSON.stringify({ csv_text: csvText, period_code: periodCode }),
+    }),
+  getGstReport: (signal?: AbortSignal) =>
+    request<{ disclaimer: string; items: Array<Record<string, unknown>> }>("/reports/gst", { signal }),
+  getTdsReport: (fiscalYear?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (fiscalYear) qs.set("fiscal_year", fiscalYear);
+    return request<{ disclaimer: string; items: Array<Record<string, unknown>> }>(
+      `/reports/tds?${qs.toString()}`,
+      { signal }
+    );
+  },
+
+  // ERP-E Approvals, AP Subledger & Payment Batches
+  listApprovals: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{ items: Array<Record<string, unknown>> }>(`/approvals?${qs.toString()}`, {
+      signal,
+    });
+  },
+  getApprovalDetail: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/approvals/${encodeURIComponent(id)}`, { signal }),
+  submitInvoiceForApproval: (invoiceId: string) =>
+    request<Record<string, unknown>>(`/approvals/invoices/${encodeURIComponent(invoiceId)}/submit`, {
+      method: "POST",
+    }),
+  decideApproval: (instanceId: string, body: { decision: string; comment?: string }) =>
+    request<Record<string, unknown>>(`/approvals/${encodeURIComponent(instanceId)}/decide`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listApprovalWorkflows: (signal?: AbortSignal) =>
+    request<{
+      workflows: Array<Record<string, unknown>>;
+      versions: Array<Record<string, unknown>>;
+    }>("/approval-workflows", { signal }),
+  createApprovalWorkflow: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/approval-workflows", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listDelegations: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/delegations", { signal }),
+  createDelegation: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/delegations", { method: "POST", body: JSON.stringify(body) }),
+
+  listPayables: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{ items: Array<Record<string, unknown>> }>(`/payables?${qs.toString()}`, {
+      signal,
+    });
+  },
+  getPayableDetail: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/payables/${encodeURIComponent(id)}`, { signal }),
+  getApAging: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/payables/aging", { signal }),
+  getVendorStatement: (vendorId: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(vendorId)}/statement`, {
+      signal,
+    }),
+  postInvoiceToGl: (
+    invoiceId: string,
+    body: { period_id: string; transaction_date: string; allow_synthetic_demo?: boolean }
+  ) =>
+    request<Record<string, unknown>>(`/invoices/${encodeURIComponent(invoiceId)}/post-to-gl`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getApReport: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/reports/accounts-payable", { signal }),
+
+  listPaymentBatches: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{ items: Array<Record<string, unknown>> }>(`/payments?${qs.toString()}`, {
+      signal,
+    });
+  },
+  createPaymentBatch: (body: {
+    currency: string;
+    items: Array<{ payable_id: string; amount_paise: number }>;
+  }) =>
+    request<Record<string, unknown>>("/payments", { method: "POST", body: JSON.stringify(body) }),
+  getPaymentBatchDetail: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}`, { signal }),
+  submitPaymentBatch: (id: string) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}/submit`, {
+      method: "POST",
+    }),
+  authorizePaymentBatch: (id: string) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}/authorize`, {
+      method: "POST",
+    }),
+  exportPaymentBatch: (id: string) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}/export`, {
+      method: "POST",
+    }),
+  cancelPaymentBatch: (id: string) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+    }),
+  recordSettlement: (batchId: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(batchId)}/settlements`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };

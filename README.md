@@ -43,6 +43,21 @@ EXC-213 (same vendor VND-001) ──▶ Hindsight Recall (ee7d846c-3791-4ed6-810
 
 ---
 
+## Production ERP Progress (`feat/production-erp`, Phases ERP-A & ERP-B)
+
+- **ERP-A (Auth, Multi-Tenancy, RBAC & PostgreSQL 16 RLS):** Argon2id, HttpOnly JWT + rotating refresh-token families with reuse detection, CSRF double-submit protection, TOTP MFA + recovery codes, 20 fail-closed PostgreSQL RLS tables, and per-tenant Hindsight Cloud bank isolation (`docs/ERP_A_IMPLEMENTATION_REPORT.md`).
+- **ERP-B (Master Data & Document Ingestion):** Tenant-isolated Vendor Directory (encrypted/masked PAN & bank details + maker-checker bank change requests), Purchase Orders, concurrent-safe Goods Receipts (`SELECT ... FOR UPDATE`), Invoices, private S3/MinIO document storage (`cgr.dev/chainguard/minio`), ClamAV malware quarantine (`clamav/clamav:stable`), `pdfplumber` / Tesseract OCR / CSV extraction pipeline, and 3-pane Extraction Verification Workspace (`docs/ERP_B_IMPLEMENTATION_REPORT.md`, `docs/ERP_B_DATABASE_SCHEMA.md`, `docs/ERP_B_API_CONTRACTS.md`, `docs/DOCUMENT_PROCESSING_ARCHITECTURE.md`).
+
+### Run ERP Stack via Docker Compose
+```powershell
+docker compose up -d --build
+# Frontend: http://127.0.0.1:5173
+# MinIO S3: http://127.0.0.1:9000 (Console: 9001)
+# Postgres 16: 127.0.0.1:55432
+```
+
+---
+
 ## Fair Benchmark Results (`RUN-03BCFED9`, 18 Paired Cases)
 
 - **Memory OFF Accuracy:** `16.7%` (`3/18`)

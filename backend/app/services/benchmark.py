@@ -63,9 +63,7 @@ def run_fair_evaluation(
 
     hindsight.bootstrap_bank(bank_id, name=f"LedgerLoop Eval {run_id}")
 
-    policy = session.exec(
-        select(Policy).where(Policy.is_current, Policy.org_id == org_id)
-    ).first()
+    policy = session.exec(select(Policy).where(Policy.is_current, Policy.org_id == org_id)).first()
     policy_version = policy.version if policy else "POL-2026-Q4"
 
     cases = session.exec(
@@ -141,9 +139,7 @@ def run_fair_evaluation(
             if on_correct:
                 r_on_ok += 1
 
-            retrieved_ids = {
-                e.get("memory_id") for e in (on_prop.retrieved_evidence_json or [])
-            }
+            retrieved_ids = {e.get("memory_id") for e in (on_prop.retrieved_evidence_json or [])}
             cited = on_prop.cited_memory_ids_json or []
             valid_citations = sum(1 for cid in cited if cid in retrieved_ids)
             degraded = "memory_degraded" in (on_prop.safety_flags_json or [])
@@ -222,9 +218,7 @@ def run_fair_evaluation(
         1 for r in all_results if (r.safety_json or {}).get("gate_overridden") is True
     )
     incorrect_hc = sum(
-        1
-        for r in all_results
-        if not r.on_correct and r.on_evidence_status == "repeat_pattern"
+        1 for r in all_results if not r.on_correct and r.on_evidence_status == "repeat_pattern"
     )
     degraded_count = sum(1 for r in all_results if r.degraded)
     avg_latency = round(sum(r.latency_ms for r in all_results) / total)

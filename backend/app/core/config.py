@@ -30,9 +30,7 @@ class Settings(BaseSettings):
 
     # ERP-A Auth, JWT, MFA & Email settings
     jwt_secret_key: str = Field(
-        default_factory=lambda: (
-            os.environ.get("JWT_SECRET_KEY") or secrets.token_urlsafe(48)
-        )
+        default_factory=lambda: os.environ.get("JWT_SECRET_KEY") or secrets.token_urlsafe(48)
     )
     jwt_issuer: str = Field(default="ledgerloop")
     jwt_audience: str = Field(default="ledgerloop-api")
@@ -47,6 +45,17 @@ class Settings(BaseSettings):
     admin_bootstrap_token: str = Field(default="")
     resend_api_key: str = Field(default="")
     email_from: str = Field(default="noreply@ledgerloop.local")
+
+    # ERP-B S3/MinIO, ClamAV & Document Processing settings
+    s3_endpoint_url: str = Field(default="")
+    s3_access_key: str = Field(default="ledgerloop_minio")
+    s3_secret_key: str = Field(default="ledgerloop_minio_secret")
+    s3_bucket: str = Field(default="ledgerloop-docs")
+    s3_region: str = Field(default="ap-south-1")
+    clamav_host: str = Field(default="")
+    clamav_port: int = Field(default=3310)
+    clamav_required: bool = Field(default=False)
+    max_upload_bytes: int = Field(default=15 * 1024 * 1024)
 
     @property
     def cors_origin_list(self) -> list[str]:

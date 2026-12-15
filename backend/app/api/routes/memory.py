@@ -145,8 +145,7 @@ def get_overview(
         )
     ).all()
     invoices = {
-        i.id: i
-        for i in session.exec(select(Invoice).where(Invoice.org_id == auth.org_id)).all()
+        i.id: i for i in session.exec(select(Invoice).where(Invoice.org_id == auth.org_id)).all()
     }
     pending_ops = session.exec(
         select(MemoryOperation).where(

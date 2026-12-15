@@ -49,10 +49,7 @@ def list_members(
         select(OrganizationMembership).where(OrganizationMembership.org_id == auth.org_id)
     ).all()
     user_ids = [m.user_id for m in memberships]
-    users = {
-        u.id: u
-        for u in session.exec(select(User).where(User.id.in_(user_ids))).all()
-    }
+    users = {u.id: u for u in session.exec(select(User).where(User.id.in_(user_ids))).all()}
     invitations = session.exec(
         select(Invitation).where(
             Invitation.org_id == auth.org_id,
@@ -124,8 +121,10 @@ def accept_invitation(
         select(Invitation).where(Invitation.token_hash == hash_token(body.token))
     ).first()
     now = datetime.now(UTC)
-    exp = inv.expires_at if (inv and inv.expires_at.tzinfo) else (
-        inv.expires_at.replace(tzinfo=UTC) if inv else now
+    exp = (
+        inv.expires_at
+        if (inv and inv.expires_at.tzinfo)
+        else (inv.expires_at.replace(tzinfo=UTC) if inv else now)
     )
     if inv is None or inv.accepted_at is not None or exp < now:
         raise AppError(400, "INVALID_INVITATION", "Invitation token is invalid or expired.")
