@@ -3,12 +3,13 @@ from __future__ import annotations
 import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pyotp
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session, select
 
 from app.core.config import get_settings
@@ -150,56 +151,138 @@ def test_gst_engine_intra_inter_utgst_rcm_inclusive_itc_and_gstr2b(pg_client):
 
     with Session(engine) as s:
         set_tenant_context(s, org_id)
-        v_mh = Vendor(id=_uid("V-MH"), org_id=org_id, name="MH Vendor", gstin=v_mh_gstin, pan_masked="******678G")
-        v_ka = Vendor(id=_uid("V-KA"), org_id=org_id, name="KA Vendor", gstin=v_ka_gstin, pan_masked="******012H")
-        v_ch = Vendor(id=_uid("V-CH"), org_id=org_id, name="CH Vendor", gstin=v_ch_gstin, pan_masked="******456J")
+        v_mh = Vendor(
+            id=_uid("V-MH"),
+            org_id=org_id,
+            name="MH Vendor",
+            gstin=v_mh_gstin,
+            pan_masked="******678G",
+        )
+        v_ka = Vendor(
+            id=_uid("V-KA"),
+            org_id=org_id,
+            name="KA Vendor",
+            gstin=v_ka_gstin,
+            pan_masked="******012H",
+        )
+        v_ch = Vendor(
+            id=_uid("V-CH"),
+            org_id=org_id,
+            name="CH Vendor",
+            gstin=v_ch_gstin,
+            pan_masked="******456J",
+        )
         v_nogst = Vendor(id=_uid("V-NG"), org_id=org_id, name="Unreg Vendor", gstin="")
         s.add_all([v_mh, v_ka, v_ch, v_nogst])
         s.flush()
 
-        dt = datetime(2026, 5, 10, tzinfo=timezone.utc)
+        dt = datetime(2026, 5, 10, tzinfo=UTC)
         inv_intra = Invoice(
-            id=_uid("INV-INTRA"), org_id=org_id, vendor_id=v_mh.id,
-            invoice_number="MH-001", normalized_invoice_number="MH001",
-            invoice_date=dt, due_date=dt, subtotal_paise=100000, tax_paise=18000, total_paise=118000,
+            id=_uid("INV-INTRA"),
+            org_id=org_id,
+            vendor_id=v_mh.id,
+            invoice_number="MH-001",
+            normalized_invoice_number="MH001",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=100000,
+            tax_paise=18000,
+            total_paise=118000,
         )
         inv_inter = Invoice(
-            id=_uid("INV-INTER"), org_id=org_id, vendor_id=v_ka.id,
-            invoice_number="KA-001", normalized_invoice_number="KA001",
-            invoice_date=dt, due_date=dt, subtotal_paise=100000, tax_paise=18000, total_paise=118000,
+            id=_uid("INV-INTER"),
+            org_id=org_id,
+            vendor_id=v_ka.id,
+            invoice_number="KA-001",
+            normalized_invoice_number="KA001",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=100000,
+            tax_paise=18000,
+            total_paise=118000,
         )
         inv_ut = Invoice(
-            id=_uid("INV-UT"), org_id=org_id, vendor_id=v_ch.id,
-            invoice_number="CH-001", normalized_invoice_number="CH001",
-            invoice_date=dt, due_date=dt, subtotal_paise=100000, tax_paise=18000, total_paise=118000,
+            id=_uid("INV-UT"),
+            org_id=org_id,
+            vendor_id=v_ch.id,
+            invoice_number="CH-001",
+            normalized_invoice_number="CH001",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=100000,
+            tax_paise=18000,
+            total_paise=118000,
         )
         inv_rcm = Invoice(
-            id=_uid("INV-RCM"), org_id=org_id, vendor_id=v_mh.id,
-            invoice_number="GTA-001", normalized_invoice_number="GTA001",
-            invoice_date=dt, due_date=dt, subtotal_paise=100000, tax_paise=0, total_paise=100000,
+            id=_uid("INV-RCM"),
+            org_id=org_id,
+            vendor_id=v_mh.id,
+            invoice_number="GTA-001",
+            normalized_invoice_number="GTA001",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=100000,
+            tax_paise=0,
+            total_paise=100000,
         )
         inv_blk = Invoice(
-            id=_uid("INV-BLK"), org_id=org_id, vendor_id=v_mh.id,
-            invoice_number="CAT-001", normalized_invoice_number="CAT001",
-            invoice_date=dt, due_date=dt, subtotal_paise=50000, tax_paise=2500, total_paise=52500,
+            id=_uid("INV-BLK"),
+            org_id=org_id,
+            vendor_id=v_mh.id,
+            invoice_number="CAT-001",
+            normalized_invoice_number="CAT001",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=50000,
+            tax_paise=2500,
+            total_paise=52500,
         )
         inv_inc = Invoice(
-            id=_uid("INV-INC"), org_id=org_id, vendor_id=v_mh.id,
-            invoice_number="INC-001", normalized_invoice_number="INC001",
-            invoice_date=dt, due_date=dt, subtotal_paise=118000, tax_paise=18000, total_paise=118000,
+            id=_uid("INV-INC"),
+            org_id=org_id,
+            vendor_id=v_mh.id,
+            invoice_number="INC-001",
+            normalized_invoice_number="INC001",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=118000,
+            tax_paise=18000,
+            total_paise=118000,
         )
         inv_unsup = Invoice(
-            id=_uid("INV-UNS"), org_id=org_id, vendor_id=v_nogst.id,
-            invoice_number="UNS-001", normalized_invoice_number="UNS001",
-            invoice_date=dt, due_date=dt, subtotal_paise=10000, tax_paise=1800, total_paise=11800,
+            id=_uid("INV-UNS"),
+            org_id=org_id,
+            vendor_id=v_nogst.id,
+            invoice_number="UNS-001",
+            normalized_invoice_number="UNS001",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=10000,
+            tax_paise=1800,
+            total_paise=11800,
         )
         s.add_all([inv_intra, inv_inter, inv_ut, inv_rcm, inv_blk, inv_inc, inv_unsup])
         s.flush()
-        s.add(InvoiceItem(id=_uid("II"), org_id=org_id, invoice_id=inv_intra.id, line_ref="1", description="IT", qty=1, unit_price_paise=110000))
+        s.add(
+            InvoiceItem(
+                id=_uid("II"),
+                org_id=org_id,
+                invoice_id=inv_intra.id,
+                line_ref="1",
+                description="IT",
+                qty=1,
+                unit_price_paise=110000,
+            )
+        )
         s.flush()
         ids = {
-            "intra": inv_intra.id, "inter": inv_inter.id, "ut": inv_ut.id,
-            "rcm": inv_rcm.id, "blk": inv_blk.id, "inc": inv_inc.id, "unsup": inv_unsup.id,
+            "intra": inv_intra.id,
+            "inter": inv_inter.id,
+            "ut": inv_ut.id,
+            "rcm": inv_rcm.id,
+            "blk": inv_blk.id,
+            "inc": inv_inc.id,
+            "unsup": inv_unsup.id,
         }
         s.commit()
 
@@ -288,8 +371,16 @@ def test_gst_engine_intra_inter_utgst_rcm_inclusive_itc_and_gstr2b(pg_client):
         set_tenant_context(s, org_id)
         from app.models.entities import TaxCalculation
 
-        calc_obj = s.exec(select(TaxCalculation).where(TaxCalculation.org_id == org_id, TaxCalculation.id == c1.json()["id"])).one()
-        itc_obj = s.exec(select(InputTaxCredit).where(InputTaxCredit.org_id == org_id, InputTaxCredit.invoice_id == ids["intra"])).one()
+        calc_obj = s.exec(
+            select(TaxCalculation).where(
+                TaxCalculation.org_id == org_id, TaxCalculation.id == c1.json()["id"]
+            )
+        ).one()
+        itc_obj = s.exec(
+            select(InputTaxCredit).where(
+                InputTaxCredit.org_id == org_id, InputTaxCredit.invoice_id == ids["intra"]
+            )
+        ).one()
         acct_lines = prepare_tax_accounting_mapping(
             gst_calc=calc_obj,
             tds_ded=None,
@@ -300,7 +391,9 @@ def test_gst_engine_intra_inter_utgst_rcm_inclusive_itc_and_gstr2b(pg_client):
             output_gst_account_id="ACC-OUT-GST",
             tds_payable_account_id="ACC-TDS",
         )
-        assert sum(ln["debit_paise"] for ln in acct_lines) == sum(ln["credit_paise"] for ln in acct_lines)
+        assert sum(ln["debit_paise"] for ln in acct_lines) == sum(
+            ln["credit_paise"] for ln in acct_lines
+        )
 
 
 def test_tds_regime_transition_cumulative_thresholds_certs_and_concurrency(pg_client):
@@ -312,24 +405,40 @@ def test_tds_regime_transition_cumulative_thresholds_certs_and_concurrency(pg_cl
 
     with Session(engine) as s:
         set_tenant_context(s, org_id)
-        v_pan = Vendor(id=_uid("V-PAN"), org_id=org_id, name="Contractor Co", pan_masked="******123F")
+        v_pan = Vendor(
+            id=_uid("V-PAN"), org_id=org_id, name="Contractor Co", pan_masked="******123F"
+        )
         v_nopan = Vendor(id=_uid("V-NP"), org_id=org_id, name="NoPAN Co", pan_masked="", gstin="")
         s.add_all([v_pan, v_nopan])
         s.flush()
 
-        dt = datetime(2026, 4, 1, tzinfo=timezone.utc)
+        dt = datetime(2026, 4, 1, tzinfo=UTC)
         invs = []
         for idx in range(7):
             inv = Invoice(
-                id=_uid(f"INV-T{idx}"), org_id=org_id, vendor_id=v_pan.id,
-                invoice_number=f"TDS-{idx}", normalized_invoice_number=f"TDS{idx}",
-                invoice_date=dt, due_date=dt, subtotal_paise=2800000, tax_paise=0, total_paise=2800000,
+                id=_uid(f"INV-T{idx}"),
+                org_id=org_id,
+                vendor_id=v_pan.id,
+                invoice_number=f"TDS-{idx}",
+                normalized_invoice_number=f"TDS{idx}",
+                invoice_date=dt,
+                due_date=dt,
+                subtotal_paise=2800000,
+                tax_paise=0,
+                total_paise=2800000,
             )
             invs.append(inv)
         inv_np = Invoice(
-            id=_uid("INV-NP"), org_id=org_id, vendor_id=v_nopan.id,
-            invoice_number="NP-001", normalized_invoice_number="NP001",
-            invoice_date=dt, due_date=dt, subtotal_paise=5000000, tax_paise=0, total_paise=5000000,
+            id=_uid("INV-NP"),
+            org_id=org_id,
+            vendor_id=v_nopan.id,
+            invoice_number="NP-001",
+            normalized_invoice_number="NP001",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=5000000,
+            tax_paise=0,
+            total_paise=5000000,
         )
         s.add_all(invs + [inv_np])
         s.flush()
@@ -356,7 +465,7 @@ def test_tds_regime_transition_cumulative_thresholds_certs_and_concurrency(pg_cl
     assert t_old.json()["deduction"]["tds_amount_paise"] == 70000  # 2% of 35,000
 
     # 2. Post-April 1, 2026: it_act_2025 (Section 393(1)-T6(i), TRACES 1017, Form 140)
-    # Cumulative FY26-27 starts fresh at 0; 3 invoices of Rs 28,000 stay under Rs 1,00,000 annual aggregate
+    # Cumulative FY26-27 starts at 0; 3 invoices of Rs 28,000 stay under Rs 1,00,000 aggregate
     for i in (1, 2, 3):
         r = client.post(
             f"/api/v1/tax/invoices/{inv_ids[i]}/compute-tds",
@@ -417,8 +526,12 @@ def test_tds_regime_transition_cumulative_thresholds_certs_and_concurrency(pg_cl
         with Session(engine) as s:
             set_tenant_context(s, org_id)
             _, ded = calculate_invoice_tds(
-                s, org_id=org_id, invoice_id=inv_id, actor_user_id=user_id,
-                category_code="TDS_CONTRACTOR", credit_date=date(2026, 5, 1),
+                s,
+                org_id=org_id,
+                invoice_id=inv_id,
+                actor_user_id=user_id,
+                category_code="TDS_CONTRACTOR",
+                credit_date=date(2026, 5, 1),
             )
             cum = ded.cumulative_fy_paise if ded else 0
             s.commit()
@@ -443,7 +556,7 @@ def test_rule_immutability_maker_checker_and_rls_isolation(pg_client):
     # Direct SQL UPDATE/DELETE on active tax rule rejected by trg_tax_rule_immutability
     with Session(engine) as s:
         set_tenant_context(s, org_a)
-        with pytest.raises(Exception):
+        with pytest.raises(DBAPIError):
             s.execute(
                 text("UPDATE tax_rule_versions SET section_code = 'TAMPER' WHERE id = :id"),
                 {"id": active_rule["id"]},
@@ -481,13 +594,32 @@ def test_rule_immutability_maker_checker_and_rls_isolation(pg_client):
     anl_id = _uid("usr-anl")
     fam_id = _uid("sf-anl")
     with Session(engine) as s:
-        s.add(User(id=anl_id, email=f"{_uid('anl')}@example.com", full_name="Analyst", password_hash=hash_password("Pass!12345"), is_active=True))
+        s.add(
+            User(
+                id=anl_id,
+                email=f"{_uid('anl')}@example.com",
+                full_name="Analyst",
+                password_hash=hash_password("Pass!12345"),
+                is_active=True,
+            )
+        )
         s.flush()
         set_tenant_context(s, org_a)
-        s.add(OrganizationMembership(id=_uid("ma"), org_id=org_a, user_id=anl_id, role="AP_ANALYST", status="active"))
+        s.add(
+            OrganizationMembership(
+                id=_uid("ma"), org_id=org_a, user_id=anl_id, role="AP_ANALYST", status="active"
+            )
+        )
         s.add(SessionFamily(id=fam_id, user_id=anl_id, org_id=org_a))
         s.commit()
-    anl_jwt = create_access_token(settings=settings, user_id=anl_id, org_id=org_a, role="AP_ANALYST", family_id=fam_id, mfa_verified=False)
+    anl_jwt = create_access_token(
+        settings=settings,
+        user_id=anl_id,
+        org_id=org_a,
+        role="AP_ANALYST",
+        family_id=fam_id,
+        mfa_verified=False,
+    )
     client.cookies.set("ll_access_token", anl_jwt)
     forb = client.post(
         f"/api/v1/tax/rules/{draft.json()['id']}/activate",
@@ -499,7 +631,6 @@ def test_rule_immutability_maker_checker_and_rls_isolation(pg_client):
 def test_erp_d_step0_first_time_concurrent_tds_and_ca_review_gate(pg_client):
     client, engine = pg_client
     ctx = _register_and_mfa(client, f"{_uid('step0d')}@example.com", _uid("Step0D Org"))
-    csrf = ctx["csrf"]
     org_id = ctx["org"]["id"]
     user_id = ctx["user"]["id"]
 
@@ -507,19 +638,35 @@ def test_erp_d_step0_first_time_concurrent_tds_and_ca_review_gate(pg_client):
     # (Rs 60k > 30k single threshold for 194C/393, cumulative must be 60k and 120k, never both 60k)
     with Session(engine) as s:
         set_tenant_context(s, org_id)
-        v = Vendor(id=_uid("V-NEW"), org_id=org_id, name="New Concurrent Vendor", pan_masked="******999Z")
+        v = Vendor(
+            id=_uid("V-NEW"), org_id=org_id, name="New Concurrent Vendor", pan_masked="******999Z"
+        )
         s.add(v)
         s.flush()
-        dt = datetime(2026, 6, 1, tzinfo=timezone.utc)
+        dt = datetime(2026, 6, 1, tzinfo=UTC)
         i1 = Invoice(
-            id=_uid("INV-C1"), org_id=org_id, vendor_id=v.id,
-            invoice_number="CONC-1", normalized_invoice_number="CONC1",
-            invoice_date=dt, due_date=dt, subtotal_paise=6000000, tax_paise=0, total_paise=6000000,
+            id=_uid("INV-C1"),
+            org_id=org_id,
+            vendor_id=v.id,
+            invoice_number="CONC-1",
+            normalized_invoice_number="CONC1",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=6000000,
+            tax_paise=0,
+            total_paise=6000000,
         )
         i2 = Invoice(
-            id=_uid("INV-C2"), org_id=org_id, vendor_id=v.id,
-            invoice_number="CONC-2", normalized_invoice_number="CONC2",
-            invoice_date=dt, due_date=dt, subtotal_paise=6000000, tax_paise=0, total_paise=6000000,
+            id=_uid("INV-C2"),
+            org_id=org_id,
+            vendor_id=v.id,
+            invoice_number="CONC-2",
+            normalized_invoice_number="CONC2",
+            invoice_date=dt,
+            due_date=dt,
+            subtotal_paise=6000000,
+            tax_paise=0,
+            total_paise=6000000,
         )
         s.add_all([i1, i2])
         s.flush()
@@ -530,8 +677,12 @@ def test_erp_d_step0_first_time_concurrent_tds_and_ca_review_gate(pg_client):
         with Session(engine) as s:
             set_tenant_context(s, org_id)
             _, ded = calculate_invoice_tds(
-                s, org_id=org_id, invoice_id=inv_id, actor_user_id=user_id,
-                category_code="TDS_CONTRACTOR", credit_date=date(2026, 6, 1),
+                s,
+                org_id=org_id,
+                invoice_id=inv_id,
+                actor_user_id=user_id,
+                category_code="TDS_CONTRACTOR",
+                credit_date=date(2026, 6, 1),
             )
             cum = ded.cumulative_fy_paise if ded else 0
             s.commit()
@@ -549,8 +700,16 @@ def test_erp_d_step0_first_time_concurrent_tds_and_ca_review_gate(pg_client):
 
     with Session(engine) as s:
         set_tenant_context(s, org_id)
-        calc = s.exec(select(TaxCalculation).where(TaxCalculation.org_id == org_id, TaxCalculation.invoice_id == i1_id)).one()
+        calc = s.exec(
+            select(TaxCalculation).where(
+                TaxCalculation.org_id == org_id, TaxCalculation.invoice_id == i1_id
+            )
+        ).one()
         with pytest.raises(Exception) as exc:
-            ensure_tax_rule_authorized_for_posting(s, org_id=org_id, calc=calc, allow_synthetic_demo=False)
+            ensure_tax_rule_authorized_for_posting(
+                s, org_id=org_id, calc=calc, allow_synthetic_demo=False
+            )
         assert exc.value.code == "CA_REVIEW_REQUIRED"
-        ensure_tax_rule_authorized_for_posting(s, org_id=org_id, calc=calc, allow_synthetic_demo=True)
+        ensure_tax_rule_authorized_for_posting(
+            s, org_id=org_id, calc=calc, allow_synthetic_demo=True
+        )

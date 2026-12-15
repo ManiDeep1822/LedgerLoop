@@ -30,9 +30,7 @@ class Settings(BaseSettings):
 
     # ERP-A Auth, JWT, MFA & Email settings
     jwt_secret_key: str = Field(
-        default_factory=lambda: (
-            os.environ.get("JWT_SECRET_KEY") or secrets.token_urlsafe(48)
-        )
+        default_factory=lambda: os.environ.get("JWT_SECRET_KEY") or secrets.token_urlsafe(48)
     )
     jwt_issuer: str = Field(default="ledgerloop")
     jwt_audience: str = Field(default="ledgerloop-api")

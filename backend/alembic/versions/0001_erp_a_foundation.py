@@ -4,6 +4,7 @@ Revision ID: 0001_erp_a
 Revises:
 Create Date: 2026-12-16
 """
+
 from sqlmodel import SQLModel
 
 from alembic import op

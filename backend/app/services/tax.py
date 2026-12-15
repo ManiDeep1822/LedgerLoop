@@ -4,8 +4,8 @@ import csv
 import io
 import re
 import uuid
-from datetime import date, datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from datetime import UTC, date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlmodel import Session, select
@@ -43,7 +43,7 @@ UTGST_ONLY_STATES = {"04", "26", "31", "35", "38"}  # Chandigarh, DNH&DD, Laksha
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _round_paise(val: Decimal) -> int:
@@ -59,9 +59,7 @@ def _bps_tax(base_paise: int, bps: int) -> int:
 def _extract_base_from_inclusive(total_paise: int, total_bps: int) -> tuple[int, int]:
     if total_paise <= 0 or total_bps <= 0:
         return max(0, total_paise), 0
-    base = _round_paise(
-        (Decimal(total_paise) * Decimal(10000)) / Decimal(10000 + total_bps)
-    )
+    base = _round_paise((Decimal(total_paise) * Decimal(10000)) / Decimal(10000 + total_bps))
     return base, total_paise - base
 
 
@@ -225,25 +223,220 @@ def seed_default_indian_tax_rules(
     session.flush()
 
     tds_rules = [
-        # (cat_code, regime, src, sec, traces, form, eff_from, eff_to, single_paise, ann_paise, ind_bps, other_bps)
-        ("TDS_CONTRACTOR", reg_1961, src_it_1961, "194C", "94C", "26Q", date(2017, 7, 1), date(2026, 3, 31), 3000000, 10000000, 100, 200),
-        ("TDS_CONTRACTOR", reg_2025, src_it_2025, "393(1)-T6(i)", "1017", "140", date(2026, 4, 1), None, 3000000, 10000000, 100, 200),
-        ("TDS_TECHNICAL", reg_1961, src_it_1961, "194J(a)", "94J", "26Q", date(2017, 7, 1), date(2026, 3, 31), 0, 3000000, 200, 200),
-        ("TDS_TECHNICAL", reg_2025, src_it_2025, "393(1)-FTS(Tech)", "1021", "140", date(2026, 4, 1), None, 0, 3000000, 200, 200),
-        ("TDS_PROFESSIONAL", reg_1961, src_it_1961, "194J(b)", "94J", "26Q", date(2017, 7, 1), date(2026, 3, 31), 0, 3000000, 1000, 1000),
-        ("TDS_PROFESSIONAL", reg_2025, src_it_2025, "393(1)-FTS(Prof)", "1022", "140", date(2026, 4, 1), None, 0, 3000000, 1000, 1000),
-        ("TDS_RENT_PLANT", reg_1961, src_it_1961, "194I(a)", "94I", "26Q", date(2017, 7, 1), date(2026, 3, 31), 0, 24000000, 200, 200),
-        ("TDS_RENT_PLANT", reg_2025, src_it_2025, "393(1)-T2(i)", "1008", "140", date(2026, 4, 1), None, 0, 24000000, 200, 200),
-        ("TDS_RENT_PROPERTY", reg_1961, src_it_1961, "194I(b)", "94I", "26Q", date(2017, 7, 1), date(2026, 3, 31), 0, 24000000, 1000, 1000),
-        ("TDS_RENT_PROPERTY", reg_2025, src_it_2025, "393(1)-T2(ii)", "1008", "140", date(2026, 4, 1), None, 0, 24000000, 1000, 1000),
-        ("TDS_COMMISSION", reg_1961, src_it_1961, "194H", "94H", "26Q", date(2017, 7, 1), date(2026, 3, 31), 0, 2000000, 200, 200),
-        ("TDS_COMMISSION", reg_2025, src_it_2025, "393(1)-T1(ii)", "1006", "140", date(2026, 4, 1), None, 0, 2000000, 200, 200),
-        ("TDS_GOODS_PURCHASE", reg_1961, src_it_1961, "194Q", "94Q", "26Q", date(2021, 7, 1), date(2026, 3, 31), 0, 500000000, 10, 10),
-        ("TDS_GOODS_PURCHASE", reg_2025, src_it_2025, "393(1)-T8(ii)", "1035", "140", date(2026, 4, 1), None, 0, 500000000, 10, 10),
+        # (cat_code, regime, src, sec, traces, form, eff_from, eff_to, single, ann, ind, other)
+        (
+            "TDS_CONTRACTOR",
+            reg_1961,
+            src_it_1961,
+            "194C",
+            "94C",
+            "26Q",
+            date(2017, 7, 1),
+            date(2026, 3, 31),
+            3000000,
+            10000000,
+            100,
+            200,
+        ),
+        (
+            "TDS_CONTRACTOR",
+            reg_2025,
+            src_it_2025,
+            "393(1)-T6(i)",
+            "1017",
+            "140",
+            date(2026, 4, 1),
+            None,
+            3000000,
+            10000000,
+            100,
+            200,
+        ),
+        (
+            "TDS_TECHNICAL",
+            reg_1961,
+            src_it_1961,
+            "194J(a)",
+            "94J",
+            "26Q",
+            date(2017, 7, 1),
+            date(2026, 3, 31),
+            0,
+            3000000,
+            200,
+            200,
+        ),
+        (
+            "TDS_TECHNICAL",
+            reg_2025,
+            src_it_2025,
+            "393(1)-FTS(Tech)",
+            "1021",
+            "140",
+            date(2026, 4, 1),
+            None,
+            0,
+            3000000,
+            200,
+            200,
+        ),
+        (
+            "TDS_PROFESSIONAL",
+            reg_1961,
+            src_it_1961,
+            "194J(b)",
+            "94J",
+            "26Q",
+            date(2017, 7, 1),
+            date(2026, 3, 31),
+            0,
+            3000000,
+            1000,
+            1000,
+        ),
+        (
+            "TDS_PROFESSIONAL",
+            reg_2025,
+            src_it_2025,
+            "393(1)-FTS(Prof)",
+            "1022",
+            "140",
+            date(2026, 4, 1),
+            None,
+            0,
+            3000000,
+            1000,
+            1000,
+        ),
+        (
+            "TDS_RENT_PLANT",
+            reg_1961,
+            src_it_1961,
+            "194I(a)",
+            "94I",
+            "26Q",
+            date(2017, 7, 1),
+            date(2026, 3, 31),
+            0,
+            24000000,
+            200,
+            200,
+        ),
+        (
+            "TDS_RENT_PLANT",
+            reg_2025,
+            src_it_2025,
+            "393(1)-T2(i)",
+            "1008",
+            "140",
+            date(2026, 4, 1),
+            None,
+            0,
+            24000000,
+            200,
+            200,
+        ),
+        (
+            "TDS_RENT_PROPERTY",
+            reg_1961,
+            src_it_1961,
+            "194I(b)",
+            "94I",
+            "26Q",
+            date(2017, 7, 1),
+            date(2026, 3, 31),
+            0,
+            24000000,
+            1000,
+            1000,
+        ),
+        (
+            "TDS_RENT_PROPERTY",
+            reg_2025,
+            src_it_2025,
+            "393(1)-T2(ii)",
+            "1008",
+            "140",
+            date(2026, 4, 1),
+            None,
+            0,
+            24000000,
+            1000,
+            1000,
+        ),
+        (
+            "TDS_COMMISSION",
+            reg_1961,
+            src_it_1961,
+            "194H",
+            "94H",
+            "26Q",
+            date(2017, 7, 1),
+            date(2026, 3, 31),
+            0,
+            2000000,
+            200,
+            200,
+        ),
+        (
+            "TDS_COMMISSION",
+            reg_2025,
+            src_it_2025,
+            "393(1)-T1(ii)",
+            "1006",
+            "140",
+            date(2026, 4, 1),
+            None,
+            0,
+            2000000,
+            200,
+            200,
+        ),
+        (
+            "TDS_GOODS_PURCHASE",
+            reg_1961,
+            src_it_1961,
+            "194Q",
+            "94Q",
+            "26Q",
+            date(2021, 7, 1),
+            date(2026, 3, 31),
+            0,
+            500000000,
+            10,
+            10,
+        ),
+        (
+            "TDS_GOODS_PURCHASE",
+            reg_2025,
+            src_it_2025,
+            "393(1)-T8(ii)",
+            "1035",
+            "140",
+            date(2026, 4, 1),
+            None,
+            0,
+            500000000,
+            10,
+            10,
+        ),
     ]
 
     rule_count = 0
-    for cat_code, reg, src, sec, traces, form, eff_from, eff_to, single_p, ann_p, ind_bps, oth_bps in tds_rules:
+    for (
+        cat_code,
+        reg,
+        src,
+        sec,
+        traces,
+        form,
+        eff_from,
+        eff_to,
+        single_p,
+        ann_p,
+        ind_bps,
+        oth_bps,
+    ) in tds_rules:
         rv = TaxRuleVersion(
             id=f"TRV-{uuid.uuid4().hex[:10].upper()}",
             org_id=org_id,
@@ -314,7 +507,15 @@ def seed_default_indian_tax_rules(
 
     # Seed common HSN & SAC classifications
     hsn_rows = [
-        ("8471", "Automatic data processing machines & IT hardware", "standard", 1800, 0, False, False),
+        (
+            "8471",
+            "Automatic data processing machines & IT hardware",
+            "standard",
+            1800,
+            0,
+            False,
+            False,
+        ),
         ("4901", "Printed books, brochures, leaflets", "exempt", 0, 0, False, False),
         ("2710", "Petroleum oils (Non-GST supply)", "non_gst", 0, 0, False, False),
         ("8703", "Motor cars (Blocked ITC u/s 17(5))", "standard", 2800, 100, False, True),
@@ -336,10 +537,34 @@ def seed_default_indian_tax_rules(
         )
 
     sac_rows = [
-        ("998314", "IT design, consulting & software development", "standard", 1800, 0, False, False),
+        (
+            "998314",
+            "IT design, consulting & software development",
+            "standard",
+            1800,
+            0,
+            False,
+            False,
+        ),
         ("996511", "Goods Transport Agency (GTA) - RCM 5%", "standard", 500, 0, True, False),
-        ("998211", "Legal advisory services by advocate - RCM 18%", "standard", 1800, 0, True, False),
-        ("996331", "Outdoor catering services (Blocked ITC u/s 17(5))", "standard", 500, 0, False, True),
+        (
+            "998211",
+            "Legal advisory services by advocate - RCM 18%",
+            "standard",
+            1800,
+            0,
+            True,
+            False,
+        ),
+        (
+            "996331",
+            "Outdoor catering services (Blocked ITC u/s 17(5))",
+            "standard",
+            500,
+            0,
+            False,
+            True,
+        ),
     ]
     for code, desc, gcat, rate, cess, rcm, blk in sac_rows:
         session.add(
@@ -395,7 +620,8 @@ def create_org_tax_registration(
     if is_primary:
         for old in session.exec(
             select(OrgTaxRegistration).where(
-                OrgTaxRegistration.org_id == org_id, OrgTaxRegistration.is_primary == True  # noqa: E712
+                OrgTaxRegistration.org_id == org_id,
+                OrgTaxRegistration.is_primary == True,  # noqa: E712
             )
         ).all():
             old.is_primary = False
@@ -448,7 +674,9 @@ def create_draft_tax_rule(
     rates: list[dict[str, Any]] | None = None,
 ) -> TaxRuleVersion:
     if effective_to and effective_to < effective_from:
-        raise AppError(422, "INVALID_EFFECTIVE_RANGE", "effective_to cannot precede effective_from.")
+        raise AppError(
+            422, "INVALID_EFFECTIVE_RANGE", "effective_to cannot precede effective_from."
+        )
 
     existing = session.exec(
         select(TaxRuleVersion).where(
@@ -667,7 +895,9 @@ def calculate_invoice_gst(
         findings.append(
             {
                 "code": "MISSING_PLACE_OF_SUPPLY",
-                "message": "Place of supply state code missing or invalid; specialist review required.",
+                "message": (
+                    "Place of supply state code missing or invalid; specialist review required."
+                ),
             }
         )
 
@@ -676,11 +906,18 @@ def calculate_invoice_gst(
         findings.append(
             {
                 "code": "UNSUPPORTED_HSN_SAC",
-                "message": f"HSN/SAC {hsn_sac_code} not found for {eff_date}; manual review required.",
+                "message": (
+                    f"HSN/SAC {hsn_sac_code} not found for {eff_date}; manual review required."
+                ),
             }
         )
 
-    if classification is None or not pos_state or pos_state not in VALID_STATE_CODES or not supplier_state:
+    if (
+        classification is None
+        or not pos_state
+        or pos_state not in VALID_STATE_CODES
+        or not supplier_state
+    ):
         # Unsupported / missing statutory inputs -> do not invent tax
         calc = TaxCalculation(
             id=f"TCAL-{uuid.uuid4().hex[:10].upper()}",
@@ -699,7 +936,9 @@ def calculate_invoice_gst(
             taxable_base_paise=inv.subtotal_paise,
             vendor_reported_tax_paise=inv.tax_paise,
             difference_paise=-inv.tax_paise,
-            explanation="Missing GSTIN, Place of Supply, or HSN/SAC classification; marked unsupported.",
+            explanation=(
+                "Missing GSTIN, Place of Supply, or HSN/SAC classification; marked unsupported."
+            ),
             validation_findings_json=findings,
             status="unsupported",
             created_by_user_id=actor_user_id,
@@ -762,7 +1001,11 @@ def calculate_invoice_gst(
     calc_lines: list[TaxCalculationLine] = []
 
     calc_id = f"TCAL-{uuid.uuid4().hex[:10].upper()}"
-    rate_bps = classification.gst_rate_bps if supply_type not in {"exempt", "nil_rated", "zero_rated", "non_gst"} else 0
+    rate_bps = (
+        classification.gst_rate_bps
+        if supply_type not in {"exempt", "nil_rated", "zero_rated", "non_gst"}
+        else 0
+    )
     cess_bps = classification.cess_bps if rate_bps > 0 else 0
 
     for item in items:
@@ -823,7 +1066,9 @@ def calculate_invoice_gst(
         findings.append(
             {
                 "code": "TAX_VARIANCE",
-                "message": f"Vendor tax {inv.tax_paise} paise differs from calculated {total_tax} paise.",
+                "message": (
+                    f"Vendor tax {inv.tax_paise} paise differs from calculated {total_tax} paise."
+                ),
             }
         )
     if inv.note_type in {"credit_note", "debit_note"}:
@@ -961,9 +1206,7 @@ def calculate_invoice_tds(
 
     # Lock vendor row to protect concurrent cumulative FY threshold calculations
     vendor = session.exec(
-        select(Vendor)
-        .where(Vendor.org_id == org_id, Vendor.id == inv.vendor_id)
-        .with_for_update()
+        select(Vendor).where(Vendor.org_id == org_id, Vendor.id == inv.vendor_id).with_for_update()
     ).first()
     if vendor is None:
         raise AppError(404, "VENDOR_NOT_FOUND", "Vendor not found.")
@@ -1011,9 +1254,7 @@ def calculate_invoice_tds(
         return existing_calc, existing_ded
 
     cat = session.exec(
-        select(TaxCategory).where(
-            TaxCategory.org_id == org_id, TaxCategory.code == category_code
-        )
+        select(TaxCategory).where(TaxCategory.org_id == org_id, TaxCategory.code == category_code)
     ).first()
     if cat is None:
         raise AppError(422, "UNSUPPORTED_TDS_CATEGORY", f"Unknown TDS category: {category_code}")
@@ -1037,7 +1278,8 @@ def calculate_invoice_tds(
         raise AppError(
             422,
             "AMBIGUOUS_OR_MISSING_TDS_RULE",
-            f"Expected 1 active TDS rule for {category_code} on {trigger_date}, found {len(matching)}.",
+            f"Expected 1 active TDS rule for {category_code} on {trigger_date}, "
+            f"found {len(matching)}.",
         )
 
     rule, regime = matching[0]
@@ -1287,14 +1529,19 @@ def prepare_tax_accounting_mapping(
             }
         )
         if gst_calc.tax_amount_paise > 0:
-            is_ineligible = itc is not None and itc.eligibility_status in {"ineligible", "blocked_17_5"}
+            is_ineligible = itc is not None and itc.eligibility_status in {
+                "ineligible",
+                "blocked_17_5",
+            }
             tax_debit_acct = expense_account_id if is_ineligible else input_gst_account_id
             lines.append(
                 {
                     "account_id": tax_debit_acct,
                     "debit_paise": gst_calc.tax_amount_paise,
                     "credit_paise": 0,
-                    "description": "Ineligible GST" if is_ineligible else "Input GST (CGST/SGST/IGST)",
+                    "description": "Ineligible GST"
+                    if is_ineligible
+                    else "Input GST (CGST/SGST/IGST)",
                 }
             )
             if gst_calc.is_reverse_charge:
@@ -1365,5 +1612,6 @@ def ensure_tax_rule_authorized_for_posting(
                 raise AppError(
                     409,
                     "CA_REVIEW_REQUIRED",
-                    "Tax rule is marked pending_ca_review; CA verification is required before real financial posting.",
+                    "Tax rule is marked pending_ca_review; "
+                    "CA verification is required before real financial posting.",
                 )

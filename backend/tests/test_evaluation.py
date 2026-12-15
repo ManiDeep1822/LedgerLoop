@@ -39,9 +39,7 @@ def test_evaluation_run_creates_isolated_metrics_and_results():
         }
     )
     # 12 calls (6 cases * 2 modes)
-    fake_groq = GroqAdapter(
-        Settings(groq_api_key="test"), client=FakeGroqClient([payload] * 12)
-    )
+    fake_groq = GroqAdapter(Settings(groq_api_key="test"), client=FakeGroqClient([payload] * 12))
 
     def override_session():
         with Session(engine) as s:

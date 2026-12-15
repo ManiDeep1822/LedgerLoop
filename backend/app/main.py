@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session
 
 from app.api.routes.accounting import router as accounting_router
+from app.api.routes.approvals import router as approvals_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.documents import router as documents_router
 from app.api.routes.evaluation import router as evaluation_router
@@ -14,6 +15,8 @@ from app.api.routes.health import router as health_router
 from app.api.routes.invoices import router as invoices_router
 from app.api.routes.memory import router as memory_router
 from app.api.routes.orgs import router as orgs_router
+from app.api.routes.payables import router as payables_router
+from app.api.routes.payments import router as payments_router
 from app.api.routes.procurement import router as procurement_router
 from app.api.routes.tax import router as tax_router
 from app.api.routes.vendors import router as vendors_router
@@ -74,6 +77,9 @@ def create_app() -> FastAPI:
     app.include_router(documents_router, prefix="/api/v1")
     app.include_router(accounting_router, prefix="/api/v1")
     app.include_router(tax_router, prefix="/api/v1")
+    app.include_router(approvals_router, prefix="/api/v1")
+    app.include_router(payables_router, prefix="/api/v1")
+    app.include_router(payments_router, prefix="/api/v1")
     return app
 
 

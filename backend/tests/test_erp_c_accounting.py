@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError, ProgrammingError
+from sqlalchemy.exc import DBAPIError, IntegrityError, ProgrammingError
 from sqlmodel import Session
 
 from app.core.config import get_settings
@@ -318,7 +318,7 @@ def test_journal_lifecycle_invariants_reversal_gl_and_trial_balance(pg_client):
     assert post_fx.status_code == 200
     assert post_fx.json()["total_functional_debit_paise"] == 835050
 
-    # General ledger for Cash filtered to May shows Opening = 1,000,000, Credit = 835,050, Closing = 164,950
+    # GL for Cash in May: Opening = 1,000,000, Credit = 835,050, Closing = 164,950
     gl = client.get(
         f"/api/v1/accounting/ledger?account_id={cash['id']}&from_date=2026-05-01&to_date=2026-05-31"
     ).json()
@@ -391,7 +391,7 @@ def test_journal_lifecycle_invariants_reversal_gl_and_trial_balance(pg_client):
     with Session(engine) as s:
         set_tenant_context(s, org_id)
         # 1. Direct UPDATE on posted journal rejected by trg_journals_immutability
-        with pytest.raises(Exception):
+        with pytest.raises(DBAPIError):
             s.execute(
                 text("UPDATE journals SET description = 'SQL Tamper' WHERE id = :id"),
                 {"id": ob_id},
@@ -401,7 +401,7 @@ def test_journal_lifecycle_invariants_reversal_gl_and_trial_balance(pg_client):
 
         set_tenant_context(s, org_id)
         # 2. Direct DELETE on posted journal line rejected by trg_jlines_immutability
-        with pytest.raises(Exception):
+        with pytest.raises(DBAPIError):
             s.execute(
                 text("DELETE FROM journal_lines WHERE journal_id = :id"),
                 {"id": ob_id},
@@ -411,12 +411,13 @@ def test_journal_lifecycle_invariants_reversal_gl_and_trial_balance(pg_client):
 
         set_tenant_context(s, org_id)
         # 3. Direct INSERT into posted journal_lines rejected by trg_jlines_immutability
-        with pytest.raises(Exception):
+        with pytest.raises(DBAPIError):
             s.execute(
                 text(
                     "INSERT INTO journal_lines (id, org_id, journal_id, line_number, account_id, "
                     "debit_paise, credit_paise, transaction_currency, functional_debit_paise, "
-                    "functional_credit_paise) VALUES (:lid, :org_id, :jid, 99, :aid, 100, 0, 'INR', 100, 0)"
+                    "functional_credit_paise) VALUES (:lid, :org_id, :jid, 99, :aid, 100, 0, "
+                    "'INR', 100, 0)"
                 ),
                 {"lid": _uid("jl-bad"), "org_id": org_id, "jid": ob_id, "aid": cash["id"]},
             )
@@ -477,14 +478,16 @@ def test_postgres_deferred_trigger_rejects_unbalanced_direct_insert(pg_engine):
             text(
                 "INSERT INTO journals (id, org_id, journal_number, journal_type, transaction_date, "
                 "period_id, description, currency, exchange_rate, status, created_by_user_id) "
-                "VALUES (:id, :org_id, :num, 'manual', '2026-04-02', :pid, 'Unbal SQL', 'INR', 1, 'draft', :uid)"
+                "VALUES (:id, :org_id, :num, 'manual', '2026-04-02', :pid, 'Unbal SQL', "
+                "'INR', 1, 'draft', :uid)"
             ),
             {"id": jid, "org_id": org_id, "num": _uid("JN"), "pid": per_id, "uid": user_id},
         )
         s.execute(
             text(
                 "INSERT INTO journal_lines (id, org_id, journal_id, line_number, account_id, "
-                "debit_paise, credit_paise, transaction_currency, functional_debit_paise, functional_credit_paise) "
+                "debit_paise, credit_paise, transaction_currency, functional_debit_paise, "
+                "functional_credit_paise) "
                 "VALUES (:l1, :org_id, :jid, 1, :a1, 5000, 0, 'INR', 5000, 0), "
                 "(:l2, :org_id, :jid, 2, :a2, 0, 4000, 'INR', 0, 4000)"
             ),
@@ -649,7 +652,7 @@ def test_source_idempotency_concurrency_and_maker_checker(pg_engine):
         assert j2.id == j1_id
         s.commit()
 
-    # Concurrent posting vs closing period p2: either post commits before close or rejects with PERIOD_NOT_OPEN
+    # Concurrent posting vs closing period p2: commits before close or rejects with PERIOD_NOT_OPEN
     with Session(pg_engine) as s:
         set_tenant_context(s, org_id)
         d2, _ = create_draft_journal(

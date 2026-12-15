@@ -320,6 +320,16 @@ class Invoice(SQLModel, table=True):
     document_id: str | None = Field(default=None, index=True)
     extraction_status: str = Field(default="verified")
     verification_status: str = Field(default="verified")
+    tax_review_status: str = Field(default="pending")
+    exception_status: str = Field(default="none")
+    approval_status: str = Field(default="not_submitted")
+    posting_status: str = Field(default="unposted")
+    payment_status: str = Field(default="unpaid")
+    settlement_status: str = Field(default="unsettled")
+    approved_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    posted_journal_id: str | None = Field(default=None)
+    department: str = Field(default="general")
+    cost_center: str = Field(default="default")
     revision_of_invoice_id: str | None = Field(default=None)
     note_type: str = Field(default="standard")
     created_at: datetime = Field(default_factory=utc_now)
@@ -892,9 +902,7 @@ class TaxRuleVersion(SQLModel, table=True):
     status: str = Field(default="draft", index=True)  # draft | reviewed | active | superseded
     is_rcm: bool = Field(default=False)
     is_itc_blocked_17_5: bool = Field(default=False)
-    single_txn_threshold_paise: int = Field(
-        default=0, sa_column=Column(BigInteger, nullable=False)
-    )
+    single_txn_threshold_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
     annual_threshold_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
     higher_rate_no_pan_bps: int = Field(default=2000)
     created_by_user_id: str = Field(foreign_key="users.id")
@@ -917,20 +925,26 @@ class TaxRate(SQLModel, table=True):
     id: str = Field(primary_key=True)
     org_id: str = Field(foreign_key="organizations.id", index=True)
     rule_version_id: str = Field(index=True)
-    component_code: str = Field(index=True)  # CGST | SGST | UTGST | IGST | CESS | TDS_IND_HUF | TDS_OTHER
+    component_code: str = Field(
+        index=True
+    )  # CGST | SGST | UTGST | IGST | CESS | TDS_IND_HUF | TDS_OTHER
     rate_bps: int = Field(default=0)
     cess_bps: int = Field(default=0)
 
 
 class HSNClassification(SQLModel, table=True):
     __tablename__ = "hsn_classifications"
-    __table_args__ = (UniqueConstraint("org_id", "code", "effective_from", name="uq_hsn_org_code_eff"),)
+    __table_args__ = (
+        UniqueConstraint("org_id", "code", "effective_from", name="uq_hsn_org_code_eff"),
+    )
 
     id: str = Field(primary_key=True)
     org_id: str = Field(foreign_key="organizations.id", index=True)
     code: str = Field(index=True)
     description: str
-    gst_category: str = Field(default="standard")  # standard | exempt | nil_rated | zero_rated | non_gst
+    gst_category: str = Field(
+        default="standard"
+    )  # standard | exempt | nil_rated | zero_rated | non_gst
     gst_rate_bps: int = Field(default=1800)
     cess_bps: int = Field(default=0)
     is_rcm_applicable: bool = Field(default=False)
@@ -941,7 +955,9 @@ class HSNClassification(SQLModel, table=True):
 
 class SACClassification(SQLModel, table=True):
     __tablename__ = "sac_classifications"
-    __table_args__ = (UniqueConstraint("org_id", "code", "effective_from", name="uq_sac_org_code_eff"),)
+    __table_args__ = (
+        UniqueConstraint("org_id", "code", "effective_from", name="uq_sac_org_code_eff"),
+    )
 
     id: str = Field(primary_key=True)
     org_id: str = Field(foreign_key="organizations.id", index=True)
@@ -1089,9 +1105,8 @@ class InputTaxCredit(SQLModel, table=True):
     org_id: str = Field(foreign_key="organizations.id", index=True)
     tax_calculation_id: str = Field(index=True)
     invoice_id: str = Field(index=True)
-    eligibility_status: str = Field(
-        default="potentially_eligible", index=True
-    )  # potentially_eligible | pending_docs | eligible | ineligible | blocked_17_5 | reversed | reclaimed
+    # potentially_eligible | pending_docs | eligible | ineligible | blocked_17_5 | reversed
+    eligibility_status: str = Field(default="potentially_eligible", index=True)
     gstr2b_status: str = Field(default="unmatched", index=True)  # unmatched | matched | mismatch
     eligible_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
     ineligible_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
@@ -1161,7 +1176,9 @@ class TDSDeduction(SQLModel, table=True):
     section_code: str
     traces_payment_code: str | None = Field(default=None)
     return_form: str = Field(default="26Q")
-    deductee_type: str = Field(default="company_firm")  # individual_huf | company_firm | non_resident
+    deductee_type: str = Field(
+        default="company_firm"
+    )  # individual_huf | company_firm | non_resident
     pan_available: bool = Field(default=True)
     lower_deduction_cert_id: str | None = Field(default=None)
     gross_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
@@ -1217,3 +1234,359 @@ class TaxReconciliationRecord(SQLModel, table=True):
     discrepancy_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
     raw_payload_json: dict = Field(default_factory=dict, sa_column=Column(JSON))
     imported_at: datetime = Field(default_factory=utc_now)
+
+
+# ---------------------------------------------------------------------------
+# ERP-E Accounts Payable, Approval Workflows & Payment Management
+# ---------------------------------------------------------------------------
+
+
+class ApprovalWorkflow(SQLModel, table=True):
+    __tablename__ = "approval_workflows"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_awf_org_id"),
+        UniqueConstraint("org_id", "name", name="uq_awf_org_name"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    name: str
+    description: str = Field(default="")
+    active_version_id: str | None = Field(default=None)
+    is_active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ApprovalWorkflowVersion(SQLModel, table=True):
+    __tablename__ = "approval_workflow_versions"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_awfv_org_id"),
+        ForeignKeyConstraint(
+            ["org_id", "workflow_id"],
+            ["approval_workflows.org_id", "approval_workflows.id"],
+            name="fk_awfv_org_wf",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    workflow_id: str = Field(index=True)
+    version_number: int = Field(default=1)
+    status: str = Field(default="draft", index=True)  # draft | active | superseded
+    min_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    max_amount_paise: int | None = Field(default=None, sa_column=Column(BigInteger, nullable=True))
+    department: str = Field(default="any")
+    cost_center: str = Field(default="any")
+    require_maker_checker: bool = Field(default=True)
+    created_by_user_id: str = Field(foreign_key="users.id")
+    activated_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ApprovalStep(SQLModel, table=True):
+    __tablename__ = "approval_steps"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "workflow_version_id"],
+            ["approval_workflow_versions.org_id", "approval_workflow_versions.id"],
+            name="fk_astep_org_wfv",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    workflow_version_id: str = Field(index=True)
+    step_order: int
+    required_role: str
+    min_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    sla_hours: int = Field(default=48)
+    escalate_to_role: str = Field(default="FINANCE_ADMIN")
+
+
+class ApprovalInstance(SQLModel, table=True):
+    __tablename__ = "approval_instances"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_ains_org_id"),
+        ForeignKeyConstraint(
+            ["org_id", "invoice_id"],
+            ["invoices.org_id", "invoices.id"],
+            name="fk_ains_org_invoice",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "workflow_version_id"],
+            ["approval_workflow_versions.org_id", "approval_workflow_versions.id"],
+            name="fk_ains_org_wfv",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    invoice_id: str = Field(index=True)
+    workflow_version_id: str = Field(index=True)
+    current_step_order: int = Field(default=1)
+    status: str = Field(
+        default="pending", index=True
+    )  # pending | approved | rejected | invalidated | escalated
+    material_hash: str
+    submitted_by_user_id: str = Field(foreign_key="users.id")
+    deadline_at: datetime | None = Field(default=None)
+    completed_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ApprovalDecision(SQLModel, table=True):
+    __tablename__ = "approval_decisions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "instance_id"],
+            ["approval_instances.org_id", "approval_instances.id"],
+            name="fk_adec_org_ins",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    instance_id: str = Field(index=True)
+    step_order: int
+    actor_user_id: str = Field(foreign_key="users.id")
+    delegated_from_user_id: str | None = Field(default=None, foreign_key="users.id")
+    decision: str  # approved | rejected | escalated
+    comment: str = Field(default="")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Delegation(SQLModel, table=True):
+    __tablename__ = "delegations"
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    delegator_user_id: str = Field(foreign_key="users.id", index=True)
+    delegate_user_id: str = Field(foreign_key="users.id", index=True)
+    role_scope: str = Field(default="AP_LEAD")
+    valid_from: date
+    valid_to: date
+    active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Payable(SQLModel, table=True):
+    __tablename__ = "payables"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_pay_org_id"),
+        UniqueConstraint("org_id", "invoice_id", name="uq_pay_org_invoice"),
+        ForeignKeyConstraint(
+            ["org_id", "invoice_id"],
+            ["invoices.org_id", "invoices.id"],
+            name="fk_pay_org_invoice",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "vendor_id"],
+            ["vendors.org_id", "vendors.id"],
+            name="fk_pay_org_vendor",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    invoice_id: str = Field(index=True)
+    vendor_id: str = Field(index=True)
+    currency: str = Field(default="INR")
+    original_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    approved_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    posted_liability_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    tax_withheld_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    adjustment_net_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    reserved_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    settled_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    outstanding_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    disputed_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    due_date: date = Field(index=True)
+    posted_journal_id: str | None = Field(default=None)
+    status: str = Field(
+        default="open", index=True
+    )  # open | partially_paid | settled | disputed | reversed
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class PayableAdjustment(SQLModel, table=True):
+    __tablename__ = "payable_adjustments"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "payable_id"],
+            ["payables.org_id", "payables.id"],
+            name="fk_padj_org_payable",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    payable_id: str = Field(index=True)
+    adjustment_type: str  # credit_note | debit_note | write_off | reversal
+    amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    journal_id: str | None = Field(default=None)
+    reason: str = Field(default="")
+    created_by_user_id: str = Field(foreign_key="users.id")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class PaymentBatch(SQLModel, table=True):
+    __tablename__ = "payment_batches"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_pbatch_org_id"),
+        UniqueConstraint("org_id", "batch_number", name="uq_pbatch_org_num"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    batch_number: str = Field(index=True)
+    currency: str = Field(default="INR")
+    total_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    # draft | pending_authorization | authorized | exported | settlement_pending | settled | failed
+    status: str = Field(default="draft", index=True)
+    frozen_hash: str | None = Field(default=None)
+    maker_user_id: str = Field(foreign_key="users.id")
+    checker_user_id: str | None = Field(default=None, foreign_key="users.id")
+    authorized_at: datetime | None = Field(default=None)
+    exported_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class PaymentItem(SQLModel, table=True):
+    __tablename__ = "payment_items"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_pitem_org_id"),
+        UniqueConstraint("org_id", "payment_reference", name="uq_pitem_org_ref"),
+        ForeignKeyConstraint(
+            ["org_id", "batch_id"],
+            ["payment_batches.org_id", "payment_batches.id"],
+            name="fk_pitem_org_batch",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "payable_id"],
+            ["payables.org_id", "payables.id"],
+            name="fk_pitem_org_payable",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "vendor_id"],
+            ["vendors.org_id", "vendors.id"],
+            name="fk_pitem_org_vendor",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    batch_id: str = Field(index=True)
+    payable_id: str = Field(index=True)
+    vendor_id: str = Field(index=True)
+    authorized_bank_masked: str = Field(default="")
+    authorized_bank_ifsc: str = Field(default="")
+    allocated_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    payment_reference: str = Field(index=True)
+    status: str = Field(
+        default="pending", index=True
+    )  # pending | exported | settled | failed | cancelled
+    failure_reason: str = Field(default="")
+
+
+class PaymentAllocation(SQLModel, table=True):
+    __tablename__ = "payment_allocations"
+    __table_args__ = (
+        UniqueConstraint("org_id", "idempotency_key", name="uq_palloc_org_idem"),
+        ForeignKeyConstraint(
+            ["org_id", "payable_id"],
+            ["payables.org_id", "payables.id"],
+            name="fk_palloc_org_payable",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "payment_item_id"],
+            ["payment_items.org_id", "payment_items.id"],
+            name="fk_palloc_org_pitem",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    payable_id: str = Field(index=True)
+    payment_item_id: str = Field(index=True)
+    amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    status: str = Field(default="allocated", index=True)  # allocated | settled | reversed
+    idempotency_key: str = Field(index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class PaymentReservation(SQLModel, table=True):
+    __tablename__ = "payment_reservations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "payable_id"],
+            ["payables.org_id", "payables.id"],
+            name="fk_pres_org_payable",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "payment_item_id"],
+            ["payment_items.org_id", "payment_items.id"],
+            name="fk_pres_org_pitem",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    payable_id: str = Field(index=True)
+    payment_item_id: str = Field(index=True)
+    amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    status: str = Field(default="active", index=True)  # active | settled | released
+    created_at: datetime = Field(default_factory=utc_now)
+    released_at: datetime | None = Field(default=None)
+
+
+class PaymentExport(SQLModel, table=True):
+    __tablename__ = "payment_exports"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "batch_id"],
+            ["payment_batches.org_id", "payment_batches.id"],
+            name="fk_pexp_org_batch",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    batch_id: str = Field(index=True)
+    export_version: int = Field(default=1)
+    format_code: str = Field(default="generic_csv_demo")
+    sha256_checksum: str
+    file_content_csv: str = Field(default="")
+    exported_by_user_id: str = Field(foreign_key="users.id")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class SettlementEvidence(SQLModel, table=True):
+    __tablename__ = "settlement_evidences"
+    __table_args__ = (
+        UniqueConstraint("org_id", "idempotency_key", name="uq_settle_org_idem"),
+        ForeignKeyConstraint(
+            ["org_id", "batch_id"],
+            ["payment_batches.org_id", "payment_batches.id"],
+            name="fk_settle_org_batch",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "payment_item_id"],
+            ["payment_items.org_id", "payment_items.id"],
+            name="fk_settle_org_pitem",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    batch_id: str = Field(index=True)
+    payment_item_id: str = Field(index=True)
+    settlement_date: date
+    utr_reference: str = Field(index=True)
+    confirmed_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    evidence_note: str = Field(default="")
+    status: str = Field(default="verified", index=True)  # verified | failed | reversed
+    journal_id: str | None = Field(default=None)
+    verified_by_user_id: str = Field(foreign_key="users.id")
+    idempotency_key: str = Field(index=True)
+    created_at: datetime = Field(default_factory=utc_now)

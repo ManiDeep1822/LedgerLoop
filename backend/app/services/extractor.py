@@ -87,9 +87,7 @@ def _parse_text_fields(text: str, tables: list[list[list[str | None]]] | None = 
 
     total_paise = _to_paise(total_match.group(1)) if total_match else None
     tax_paise = _to_paise(tax_match.group(1)) if tax_match else 0
-    subtotal_paise = (
-        max(0, total_paise - (tax_paise or 0)) if total_paise is not None else None
-    )
+    subtotal_paise = max(0, total_paise - (tax_paise or 0)) if total_paise is not None else None
 
     items: list[dict] = []
     if tables:
@@ -281,7 +279,5 @@ def extract_document_fields(data: bytes, content_type: str, filename: str) -> Ex
         method="none",
         confidence=None,
         extracted={"filename": filename, "items": []},
-        findings=[
-            {"field": "file", "severity": "high", "message": "Unsupported document format."}
-        ],
+        findings=[{"field": "file", "severity": "high", "message": "Unsupported document format."}],
     )

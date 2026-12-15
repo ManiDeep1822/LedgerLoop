@@ -1,11 +1,13 @@
-import { Link, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/services/api";
 import { formatINR } from "@/lib/format";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 
 export function InvoiceDetailPage() {
   const { id = "" } = useParams();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
   const { data, isLoading } = useQuery({
     queryKey: ["invoice", id],
     queryFn: ({ signal }) => api.getInvoice(id, signal),
@@ -15,6 +17,13 @@ export function InvoiceDetailPage() {
     queryKey: ["tax", "calculations", "invoice", id],
     queryFn: ({ signal }) => api.listTaxCalculations({ invoice_id: id }, signal),
     enabled: Boolean(id),
+  });
+  const submitApprovalMut = useMutation({
+    mutationFn: () => api.submitInvoiceForApproval(id),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["invoice", id] });
+      navigate(`/approvals/${String(res.id)}`);
+    },
   });
 
   if (isLoading || !data) {
@@ -126,6 +135,39 @@ export function InvoiceDetailPage() {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="rounded-lg border border-[#E2E8F0] bg-white p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[14px] font-semibold text-[#0F172A]">
+            Procure-to-Pay Lifecycle Status
+          </h2>
+          {inv.approval_status === "not_submitted" && (
+            <button
+              type="button"
+              onClick={() => submitApprovalMut.mutate()}
+              disabled={submitApprovalMut.isPending}
+              className="rounded-md bg-[#0F766E] px-3 py-1.5 text-xs font-medium text-white"
+            >
+              Submit for Approval
+            </button>
+          )}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-6 text-xs">
+          {[
+            ["Verification", inv.verification_status],
+            ["Tax Review", inv.tax_review_status],
+            ["Exceptions", inv.exception_status],
+            ["Approval", inv.approval_status],
+            ["GL Posting", inv.posting_status],
+            ["Settlement", inv.settlement_status],
+          ].map(([label, val]) => (
+            <div key={String(label)} className="rounded border border-[#E2E8F0] px-2.5 py-2">
+              <div className="text-[10px] uppercase text-[#64748B]">{String(label)}</div>
+              <div className="mt-0.5 font-medium text-[#0F172A]">{String(val ?? "—")}</div>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );

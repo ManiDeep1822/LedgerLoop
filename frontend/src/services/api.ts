@@ -663,4 +663,100 @@ export const api = {
       { signal }
     );
   },
+
+  // ERP-E Approvals, AP Subledger & Payment Batches
+  listApprovals: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{ items: Array<Record<string, unknown>> }>(`/approvals?${qs.toString()}`, {
+      signal,
+    });
+  },
+  getApprovalDetail: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/approvals/${encodeURIComponent(id)}`, { signal }),
+  submitInvoiceForApproval: (invoiceId: string) =>
+    request<Record<string, unknown>>(`/approvals/invoices/${encodeURIComponent(invoiceId)}/submit`, {
+      method: "POST",
+    }),
+  decideApproval: (instanceId: string, body: { decision: string; comment?: string }) =>
+    request<Record<string, unknown>>(`/approvals/${encodeURIComponent(instanceId)}/decide`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listApprovalWorkflows: (signal?: AbortSignal) =>
+    request<{
+      workflows: Array<Record<string, unknown>>;
+      versions: Array<Record<string, unknown>>;
+    }>("/approval-workflows", { signal }),
+  createApprovalWorkflow: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/approval-workflows", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listDelegations: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/delegations", { signal }),
+  createDelegation: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/delegations", { method: "POST", body: JSON.stringify(body) }),
+
+  listPayables: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{ items: Array<Record<string, unknown>> }>(`/payables?${qs.toString()}`, {
+      signal,
+    });
+  },
+  getPayableDetail: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/payables/${encodeURIComponent(id)}`, { signal }),
+  getApAging: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/payables/aging", { signal }),
+  getVendorStatement: (vendorId: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(vendorId)}/statement`, {
+      signal,
+    }),
+  postInvoiceToGl: (
+    invoiceId: string,
+    body: { period_id: string; transaction_date: string; allow_synthetic_demo?: boolean }
+  ) =>
+    request<Record<string, unknown>>(`/invoices/${encodeURIComponent(invoiceId)}/post-to-gl`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getApReport: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/reports/accounts-payable", { signal }),
+
+  listPaymentBatches: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{ items: Array<Record<string, unknown>> }>(`/payments?${qs.toString()}`, {
+      signal,
+    });
+  },
+  createPaymentBatch: (body: {
+    currency: string;
+    items: Array<{ payable_id: string; amount_paise: number }>;
+  }) =>
+    request<Record<string, unknown>>("/payments", { method: "POST", body: JSON.stringify(body) }),
+  getPaymentBatchDetail: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}`, { signal }),
+  submitPaymentBatch: (id: string) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}/submit`, {
+      method: "POST",
+    }),
+  authorizePaymentBatch: (id: string) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}/authorize`, {
+      method: "POST",
+    }),
+  exportPaymentBatch: (id: string) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}/export`, {
+      method: "POST",
+    }),
+  cancelPaymentBatch: (id: string) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+    }),
+  recordSettlement: (batchId: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/payments/${encodeURIComponent(batchId)}/settlements`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };

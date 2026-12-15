@@ -641,7 +641,7 @@ def _validate_and_build_lines(
             raise AppError(
                 422,
                 "INVALID_LINE_DC",
-                f"Line {idx} must have either a positive debit or a positive credit, not both or zero.",
+                f"Line {idx} must have either a positive debit or credit, not both or zero.",
             )
 
         acct = session.exec(
@@ -982,7 +982,8 @@ def post_journal(
         raise AppError(
             422,
             "JOURNAL_UNBALANCED",
-            f"Journal is unbalanced or zero (debits={total_func_debit}, credits={total_func_credit}).",
+            f"Journal is unbalanced or zero (debits={total_func_debit}, "
+            f"credits={total_func_credit}).",
         )
 
     journal.status = "posted"

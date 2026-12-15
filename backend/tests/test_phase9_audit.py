@@ -124,9 +124,7 @@ def test_restart_recovery_resumes_pending_outbox_with_stable_document_id():
     with Session(engine) as session:
         now = datetime(2026, 12, 15, tzinfo=UTC)
         session.add(Vendor(id="VND-001", name="Sri Sai Traders"))
-        session.add(
-            Reviewer(id="REV-PN", name="Priya", role="Lead", approval_limit_paise=10000000)
-        )
+        session.add(Reviewer(id="REV-PN", name="Priya", role="Lead", approval_limit_paise=10000000))
         session.add(
             Invoice(
                 id="INV-1",

@@ -62,6 +62,15 @@ const TAX_ITEMS = [
   { to: "/reports/tds", label: "TDS Report", icon: FileText },
 ];
 
+const AP_PAYMENTS_ITEMS = [
+  { to: "/approvals", label: "Approvals Inbox", icon: ClipboardCheck },
+  { to: "/settings/approval-workflows", label: "Approval Policies", icon: Shield },
+  { to: "/payables", label: "Payables Subledger", icon: FileSpreadsheet },
+  { to: "/payables/aging", label: "AP Aging", icon: CalendarRange },
+  { to: "/payments", label: "Payment Batches", icon: Landmark },
+  { to: "/reports/accounts-payable", label: "AP & GL Recon", icon: Scale },
+];
+
 const EVAL_ITEMS = [{ to: "/learning-lab", label: "Learning Lab", icon: FlaskConical }];
 
 const SETTINGS_ITEMS = [
@@ -117,6 +126,19 @@ export function AppShell() {
     if (location.pathname.startsWith("/tax/rules/")) return "Tax & Compliance / Rule Detail";
     if (location.pathname.startsWith("/tax/rules")) return "Tax & Compliance / Tax Rules";
     if (location.pathname.startsWith("/tax")) return "Tax & Compliance / Hub";
+    if (location.pathname.startsWith("/approvals/")) return "Approvals / Review";
+    if (location.pathname.startsWith("/approvals")) return "Approvals / Inbox";
+    if (location.pathname.startsWith("/settings/approval-workflows"))
+      return "Settings / Approval Workflows";
+    if (location.pathname.startsWith("/payables/aging")) return "Accounts Payable / Aging";
+    if (location.pathname.startsWith("/payables/")) return "Accounts Payable / Payable Detail";
+    if (location.pathname.startsWith("/payables")) return "Accounts Payable / Subledger";
+    if (location.pathname.includes("/statement")) return "Vendors / Statement";
+    if (location.pathname.startsWith("/payments/new")) return "Payments / New Batch";
+    if (location.pathname.startsWith("/payments/")) return "Payments / Batch Detail";
+    if (location.pathname.startsWith("/payments")) return "Payments / Batches";
+    if (location.pathname.startsWith("/reports/accounts-payable"))
+      return "Reports / Accounts Payable";
     return "Workspace";
   })();
 
@@ -281,6 +303,32 @@ export function AppShell() {
                 key={item.to}
                 to={item.to}
                 end={item.to === "/tax"}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Approvals &amp; Payments
+          </div>
+          {AP_PAYMENTS_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/payables" || item.to === "/payments" || item.to === "/approvals"}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(

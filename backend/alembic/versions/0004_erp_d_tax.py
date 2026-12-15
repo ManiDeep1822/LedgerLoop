@@ -8,6 +8,7 @@ Create Date: 2026-12-16
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0004_erp_d"
@@ -119,9 +120,7 @@ def upgrade() -> None:
         ),
         sa.Column("annual_threshold_paise", sa.BigInteger(), nullable=False, server_default="0"),
         sa.Column("higher_rate_no_pan_bps", sa.Integer(), nullable=False, server_default="2000"),
-        sa.Column(
-            "created_by_user_id", sa.String(), sa.ForeignKey("users.id"), nullable=False
-        ),
+        sa.Column("created_by_user_id", sa.String(), sa.ForeignKey("users.id"), nullable=False),
         sa.Column("reviewed_by_user_id", sa.String(), sa.ForeignKey("users.id"), nullable=True),
         sa.Column("activated_by_user_id", sa.String(), sa.ForeignKey("users.id"), nullable=True),
         sa.Column("activated_at", sa.DateTime(timezone=True), nullable=True),
@@ -257,15 +256,11 @@ def upgrade() -> None:
         sa.Column("utgst_paise", sa.BigInteger(), nullable=False, server_default="0"),
         sa.Column("igst_paise", sa.BigInteger(), nullable=False, server_default="0"),
         sa.Column("cess_paise", sa.BigInteger(), nullable=False, server_default="0"),
-        sa.Column(
-            "vendor_reported_tax_paise", sa.BigInteger(), nullable=False, server_default="0"
-        ),
+        sa.Column("vendor_reported_tax_paise", sa.BigInteger(), nullable=False, server_default="0"),
         sa.Column("difference_paise", sa.BigInteger(), nullable=False, server_default="0"),
         sa.Column("rounding_note", sa.String(), nullable=False, server_default=""),
         sa.Column("explanation", sa.String(), nullable=False, server_default=""),
-        sa.Column(
-            "validation_findings_json", sa.JSON(), nullable=False, server_default="[]"
-        ),
+        sa.Column("validation_findings_json", sa.JSON(), nullable=False, server_default="[]"),
         sa.Column(
             "professional_review_status",
             sa.String(),
@@ -273,9 +268,7 @@ def upgrade() -> None:
             server_default="pending_ca_review",
         ),
         sa.Column("status", sa.String(), nullable=False, server_default="computed"),
-        sa.Column(
-            "created_by_user_id", sa.String(), sa.ForeignKey("users.id"), nullable=False
-        ),
+        sa.Column("created_by_user_id", sa.String(), sa.ForeignKey("users.id"), nullable=False),
         sa.Column(
             "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
         ),

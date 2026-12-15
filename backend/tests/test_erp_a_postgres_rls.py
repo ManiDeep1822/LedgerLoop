@@ -166,7 +166,7 @@ def test_postgres_role_and_alembic_head(pg_engines):
         assert role_row[1] is False
 
         alembic_ver = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert alembic_ver in ("0001_erp_a", "0002_erp_b", "0003_erp_c", "0004_erp_d")
+        assert alembic_ver in ("0001_erp_a", "0002_erp_b", "0003_erp_c", "0004_erp_d", "0005_erp_e")
 
         rls_tables = conn.execute(
             text(

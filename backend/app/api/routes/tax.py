@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
@@ -199,7 +199,8 @@ def tax_overview(
     ).all()
     regs = session.exec(
         select(OrgTaxRegistration).where(
-            OrgTaxRegistration.org_id == auth.org_id, OrgTaxRegistration.active == True  # noqa: E712
+            OrgTaxRegistration.org_id == auth.org_id,
+            OrgTaxRegistration.active == True,  # noqa: E712
         )
     ).all()
     itcs = session.exec(select(InputTaxCredit).where(InputTaxCredit.org_id == auth.org_id)).all()
@@ -439,9 +440,7 @@ def create_tax_rule_route(
     session.commit()
     set_tenant_context(session, auth.org_id)
     fresh = session.exec(
-        select(TaxRuleVersion).where(
-            TaxRuleVersion.org_id == auth.org_id, TaxRuleVersion.id == rid
-        )
+        select(TaxRuleVersion).where(TaxRuleVersion.org_id == auth.org_id, TaxRuleVersion.id == rid)
     ).one()
     return {"id": fresh.id, "status": fresh.status, "section_code": fresh.section_code}
 
@@ -465,9 +464,7 @@ def transition_tax_rule_route(
     session.commit()
     set_tenant_context(session, auth.org_id)
     fresh = session.exec(
-        select(TaxRuleVersion).where(
-            TaxRuleVersion.org_id == auth.org_id, TaxRuleVersion.id == rid
-        )
+        select(TaxRuleVersion).where(TaxRuleVersion.org_id == auth.org_id, TaxRuleVersion.id == rid)
     ).one()
     return {"id": fresh.id, "status": fresh.status}
 
@@ -536,9 +533,7 @@ def create_certificate_route(
     session.commit()
     set_tenant_context(session, auth.org_id)
     fresh = session.exec(
-        select(TaxCertificate).where(
-            TaxCertificate.org_id == auth.org_id, TaxCertificate.id == cid
-        )
+        select(TaxCertificate).where(TaxCertificate.org_id == auth.org_id, TaxCertificate.id == cid)
     ).one()
     return {
         "id": fresh.id,
@@ -591,9 +586,7 @@ def compute_invoice_gst_route(
     session.commit()
     set_tenant_context(session, auth.org_id)
     fresh = session.exec(
-        select(TaxCalculation).where(
-            TaxCalculation.org_id == auth.org_id, TaxCalculation.id == cid
-        )
+        select(TaxCalculation).where(TaxCalculation.org_id == auth.org_id, TaxCalculation.id == cid)
     ).one()
     return _serialize_calc(session, fresh)
 
@@ -622,15 +615,11 @@ def compute_invoice_tds_route(
     session.commit()
     set_tenant_context(session, auth.org_id)
     fresh_c = session.exec(
-        select(TaxCalculation).where(
-            TaxCalculation.org_id == auth.org_id, TaxCalculation.id == cid
-        )
+        select(TaxCalculation).where(TaxCalculation.org_id == auth.org_id, TaxCalculation.id == cid)
     ).one()
     fresh_d = (
         session.exec(
-            select(TDSDeduction).where(
-                TDSDeduction.org_id == auth.org_id, TDSDeduction.id == did
-            )
+            select(TDSDeduction).where(TDSDeduction.org_id == auth.org_id, TDSDeduction.id == did)
         ).first()
         if did
         else None
@@ -663,7 +652,10 @@ def list_itc(
 ) -> dict[str, Any]:
     stmt = (
         select(InputTaxCredit, Invoice, Vendor)
-        .join(Invoice, (Invoice.id == InputTaxCredit.invoice_id) & (Invoice.org_id == InputTaxCredit.org_id))
+        .join(
+            Invoice,
+            (Invoice.id == InputTaxCredit.invoice_id) & (Invoice.org_id == InputTaxCredit.org_id),
+        )
         .join(Vendor, (Vendor.id == Invoice.vendor_id) & (Vendor.org_id == Invoice.org_id))
         .where(InputTaxCredit.org_id == auth.org_id)
     )
@@ -723,7 +715,7 @@ def update_itc_route(
         itc.reclaimed_paise = body.reclaimed_paise
     if body.reason:
         itc.reason = body.reason
-    itc.updated_at = datetime.now(timezone.utc)
+    itc.updated_at = datetime.now(UTC)
     session.add(itc)
     session.commit()
     set_tenant_context(session, auth.org_id)
@@ -794,13 +786,22 @@ def gst_report(
 ) -> dict[str, Any]:
     calcs = session.exec(
         select(TaxCalculation, Invoice, Vendor)
-        .join(Invoice, (Invoice.id == TaxCalculation.invoice_id) & (Invoice.org_id == TaxCalculation.org_id))
-        .join(Vendor, (Vendor.id == TaxCalculation.vendor_id) & (Vendor.org_id == TaxCalculation.org_id))
+        .join(
+            Invoice,
+            (Invoice.id == TaxCalculation.invoice_id) & (Invoice.org_id == TaxCalculation.org_id),
+        )
+        .join(
+            Vendor,
+            (Vendor.id == TaxCalculation.vendor_id) & (Vendor.org_id == TaxCalculation.org_id),
+        )
         .where(TaxCalculation.org_id == auth.org_id, TaxCalculation.tax_domain == "gst")
         .order_by(TaxCalculation.created_at.desc())
     ).all()
     return {
-        "disclaimer": "Internal compliance register only; qualified CA validation required before statutory GSTR-3B filing.",
+        "disclaimer": (
+            "Internal compliance register only; qualified CA validation required "
+            "before statutory GSTR-3B filing."
+        ),
         "items": [
             {
                 "id": c.id,
@@ -831,21 +832,37 @@ def gst_report_csv(
     data = gst_report(auth=auth, session=session)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Invoice", "Vendor", "GSTIN", "Supply Type", "RCM", "Taxable (INR)", "CGST", "SGST", "UTGST", "IGST", "Total GST"])
+    w.writerow(
+        [
+            "Invoice",
+            "Vendor",
+            "GSTIN",
+            "Supply Type",
+            "RCM",
+            "Taxable (INR)",
+            "CGST",
+            "SGST",
+            "UTGST",
+            "IGST",
+            "Total GST",
+        ]
+    )
     for r in data["items"]:
-        w.writerow([
-            r["invoice_number"],
-            r["vendor_name"],
-            r["vendor_gstin"],
-            r["supply_type"],
-            r["is_reverse_charge"],
-            f"{r['taxable_base_paise'] / 100:.2f}",
-            f"{r['cgst_paise'] / 100:.2f}",
-            f"{r['sgst_paise'] / 100:.2f}",
-            f"{r['utgst_paise'] / 100:.2f}",
-            f"{r['igst_paise'] / 100:.2f}",
-            f"{r['total_gst_paise'] / 100:.2f}",
-        ])
+        w.writerow(
+            [
+                r["invoice_number"],
+                r["vendor_name"],
+                r["vendor_gstin"],
+                r["supply_type"],
+                r["is_reverse_charge"],
+                f"{r['taxable_base_paise'] / 100:.2f}",
+                f"{r['cgst_paise'] / 100:.2f}",
+                f"{r['sgst_paise'] / 100:.2f}",
+                f"{r['utgst_paise'] / 100:.2f}",
+                f"{r['igst_paise'] / 100:.2f}",
+                f"{r['total_gst_paise'] / 100:.2f}",
+            ]
+        )
     return Response(
         content=buf.getvalue(),
         media_type="text/csv",
@@ -861,8 +878,13 @@ def tds_report(
 ) -> dict[str, Any]:
     stmt = (
         select(TDSDeduction, Invoice, Vendor)
-        .join(Invoice, (Invoice.id == TDSDeduction.invoice_id) & (Invoice.org_id == TDSDeduction.org_id))
-        .join(Vendor, (Vendor.id == TDSDeduction.vendor_id) & (Vendor.org_id == TDSDeduction.org_id))
+        .join(
+            Invoice,
+            (Invoice.id == TDSDeduction.invoice_id) & (Invoice.org_id == TDSDeduction.org_id),
+        )
+        .join(
+            Vendor, (Vendor.id == TDSDeduction.vendor_id) & (Vendor.org_id == TDSDeduction.org_id)
+        )
         .where(TDSDeduction.org_id == auth.org_id)
         .order_by(TDSDeduction.trigger_event_date.desc())
     )
@@ -870,7 +892,10 @@ def tds_report(
         stmt = stmt.where(TDSDeduction.fiscal_year == fiscal_year)
     rows = session.exec(stmt).all()
     return {
-        "disclaimer": "Internal TDS register only; verify Form 140/144/26Q and TRACES codes with a qualified CA before filing.",
+        "disclaimer": (
+            "Internal TDS register only; verify Form 140/144/26Q and TRACES codes "
+            "with a qualified CA before filing."
+        ),
         "items": [
             {
                 "id": d.id,
@@ -902,20 +927,35 @@ def tds_report_csv(
     data = tds_report(auth=auth, session=session, fiscal_year=fiscal_year)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Invoice", "Vendor", "FY", "Trigger Date", "Regime", "Section", "TRACES", "Form", "Gross (INR)", "TDS (INR)"])
+    w.writerow(
+        [
+            "Invoice",
+            "Vendor",
+            "FY",
+            "Trigger Date",
+            "Regime",
+            "Section",
+            "TRACES",
+            "Form",
+            "Gross (INR)",
+            "TDS (INR)",
+        ]
+    )
     for r in data["items"]:
-        w.writerow([
-            r["invoice_number"],
-            r["vendor_name"],
-            r["fiscal_year"],
-            r["trigger_event_date"],
-            r["regime_code"],
-            r["section_code"],
-            r["traces_payment_code"],
-            r["return_form"],
-            f"{r['gross_amount_paise'] / 100:.2f}",
-            f"{r['tds_amount_paise'] / 100:.2f}",
-        ])
+        w.writerow(
+            [
+                r["invoice_number"],
+                r["vendor_name"],
+                r["fiscal_year"],
+                r["trigger_event_date"],
+                r["regime_code"],
+                r["section_code"],
+                r["traces_payment_code"],
+                r["return_form"],
+                f"{r['gross_amount_paise'] / 100:.2f}",
+                f"{r['tds_amount_paise'] / 100:.2f}",
+            ]
+        )
     return Response(
         content=buf.getvalue(),
         media_type="text/csv",

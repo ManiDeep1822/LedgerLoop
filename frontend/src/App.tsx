@@ -39,6 +39,17 @@ import { TaxRulesPage } from "@/pages/TaxRulesPage";
 import { TaxRuleDetailPage } from "@/pages/TaxRuleDetailPage";
 import { GstReportPage } from "@/pages/GstReportPage";
 import { TdsReportPage } from "@/pages/TdsReportPage";
+import { ApprovalsInboxPage } from "@/pages/ApprovalsInboxPage";
+import { ApprovalDetailPage } from "@/pages/ApprovalDetailPage";
+import { ApprovalWorkflowsPage } from "@/pages/ApprovalWorkflowsPage";
+import { PayablesPage } from "@/pages/PayablesPage";
+import { PayableDetailPage } from "@/pages/PayableDetailPage";
+import { PayablesAgingPage } from "@/pages/PayablesAgingPage";
+import { VendorStatementPage } from "@/pages/VendorStatementPage";
+import { PaymentsPage } from "@/pages/PaymentsPage";
+import { NewPaymentBatchPage } from "@/pages/NewPaymentBatchPage";
+import { PaymentBatchDetailPage } from "@/pages/PaymentBatchDetailPage";
+import { ApReportPage } from "@/pages/ApReportPage";
 
 export function App() {
   return (
@@ -85,6 +96,17 @@ export function App() {
           <Route path="/tax/rules/:id" element={<TaxRuleDetailPage />} />
           <Route path="/reports/gst" element={<GstReportPage />} />
           <Route path="/reports/tds" element={<TdsReportPage />} />
+          <Route path="/approvals" element={<ApprovalsInboxPage />} />
+          <Route path="/approvals/:id" element={<ApprovalDetailPage />} />
+          <Route path="/settings/approval-workflows" element={<ApprovalWorkflowsPage />} />
+          <Route path="/payables" element={<PayablesPage />} />
+          <Route path="/payables/aging" element={<PayablesAgingPage />} />
+          <Route path="/payables/:id" element={<PayableDetailPage />} />
+          <Route path="/vendors/:id/statement" element={<VendorStatementPage />} />
+          <Route path="/payments" element={<PaymentsPage />} />
+          <Route path="/payments/new" element={<NewPaymentBatchPage />} />
+          <Route path="/payments/:id" element={<PaymentBatchDetailPage />} />
+          <Route path="/reports/accounts-payable" element={<ApReportPage />} />
         </Route>
       </Route>
     </Routes>

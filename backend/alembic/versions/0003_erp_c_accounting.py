@@ -217,7 +217,7 @@ def upgrade() -> None:
             )
             op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {tbl} TO ledgerloop_app;")
 
-        # PostgreSQL deferred constraint trigger for balanced posted journals + open period + postable accounts
+        # PostgreSQL deferred constraint trigger for balanced posted journals + open period
         op.execute(
             """
             CREATE OR REPLACE FUNCTION fn_enforce_posted_journal_invariants()
@@ -296,7 +296,8 @@ def upgrade() -> None:
                        AND NEW.exchange_rate = OLD.exchange_rate THEN
                         RETURN NEW;
                     END IF;
-                    RAISE EXCEPTION 'Posted journal % is immutable; create a reversal journal instead', OLD.id;
+                    RAISE EXCEPTION 'Posted journal % is immutable; create a reversal instead',
+                        OLD.id;
                 END IF;
                 RETURN NEW;
             END;
@@ -314,7 +315,8 @@ def upgrade() -> None:
                 SELECT status INTO v_status FROM journals
                 WHERE id = COALESCE(OLD.journal_id, NEW.journal_id);
                 IF v_status IN ('posted', 'reversed') THEN
-                    RAISE EXCEPTION 'Lines of posted/reversed journal cannot be modified or deleted';
+                    RAISE EXCEPTION
+                        'Lines of posted/reversed journal cannot be modified or deleted';
                 END IF;
                 RETURN COALESCE(NEW, OLD);
             END;

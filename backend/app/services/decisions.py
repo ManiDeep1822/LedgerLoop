@@ -91,9 +91,7 @@ def record_human_decision(
             "This case changed. Refresh and review again.",
         )
 
-    policy = session.exec(
-        select(Policy).where(Policy.is_current, Policy.org_id == org_id)
-    ).first()
+    policy = session.exec(select(Policy).where(Policy.is_current, Policy.org_id == org_id)).first()
     reviewer = session.get(Reviewer, reviewer_id)
     limit_paise = (
         reviewer_limit_paise

@@ -395,4 +395,65 @@ test.describe("ERP-A Visual & Functional QA", () => {
 
     expect(consoleErrors).toEqual([]);
   });
+
+  test("captures ERP-E approvals, workflows, payables, aging, payments, and AP/GL reconciliation", async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/onboarding");
+    const unique = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    await page.locator("#org-name").fill(`ERPE Corp ${unique}`);
+    await page.locator("#admin-name").fill("Vikram Rao");
+    await page.locator("#admin-email").fill(`erpe-${unique}@example.com`);
+    await page.locator("#admin-password").fill("StrongPass123!");
+    await page.getByRole("button", { name: /Create workspace/i }).click();
+    await expect(page.getByRole("heading", { name: "Exceptions" })).toBeVisible({ timeout: 15000 });
+
+    // Enable MFA
+    await page.goto("/settings/security");
+    await page.getByRole("button", { name: "Set up TOTP MFA" }).click();
+    const secretText = (await page.locator("code").first().textContent())?.trim() ?? "";
+    await page.locator('input[type="text"]').last().fill(generateTotp(secretText));
+    await page.getByRole("button", { name: "Confirm & enable" }).click();
+    await expect(page.getByText("Enabled", { exact: true })).toBeVisible({ timeout: 10000 });
+
+    await page.goto("/approvals");
+    await expect(page.getByRole("heading", { name: "Approvals Inbox" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "approvals-inbox-1440x900.png") });
+
+    await page.goto("/settings/approval-workflows");
+    await expect(page.getByRole("heading", { name: "Approval Workflow Policies" })).toBeVisible();
+    await expect(page.getByText("1:AP_LEAD")).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "approval-workflows-1440x900.png") });
+
+    await page.goto("/payables");
+    await expect(page.getByRole("heading", { name: "Accounts Payable Subledger" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "payables-1440x900.png") });
+
+    await page.goto("/payables/aging");
+    await expect(page.getByRole("heading", { name: "AP Aging Report" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "payables-aging-1440x900.png") });
+
+    await page.goto("/payments");
+    await expect(page.getByRole("heading", { name: "Payment Batches" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "payments-1440x900.png") });
+
+    await page.goto("/payments/new");
+    await expect(page.getByRole("heading", { name: "Create Payment Batch" })).toBeVisible();
+
+    await page.goto("/reports/accounts-payable");
+    await expect(
+      page.getByRole("heading", { name: /Accounts Payable & GL Reconciliation Report/i })
+    ).toBeVisible();
+    await expect(page.getByText("AP Subledger Reconciled")).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "ap-reconciliation-1440x900.png") });
+
+    expect(consoleErrors).toEqual([]);
+  });
 });

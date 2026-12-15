@@ -75,9 +75,7 @@ def get_evaluation_run(
     session: Annotated[Session, Depends(get_tenant_session)],
 ):
     run = session.exec(
-        select(EvaluationRun).where(
-            EvaluationRun.id == run_id, EvaluationRun.org_id == auth.org_id
-        )
+        select(EvaluationRun).where(EvaluationRun.id == run_id, EvaluationRun.org_id == auth.org_id)
     ).first()
     if run is None:
         raise AppError(404, "RUN_NOT_FOUND", f"Evaluation run {run_id} not found.")
