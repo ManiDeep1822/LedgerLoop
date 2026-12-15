@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import { privateAccess } from './access.mjs';
+import { usageBudget } from './budget.mjs';
+import { createApp } from './index.mjs';
+import { trialLedger } from './trials.mjs';
+
+test('private workspaces deny anonymous and cross-shop requests, preserve retry, and throttle use', async t => {
+  const key = 'a'.repeat(64);
+  const origin = 'https://test.toolswap.invalid';
+  const hash = createHash('sha256').update(key).digest('hex');
+  const access = privateAccess({
+    TOOLSWAP_MODE: 'production', TOOLSWAP_ORIGIN: origin, HINDSIGHT_BANK_PREFIX: 'isolated-test',
+    HINDSIGHT_API_KEY: 'test-only', GROQ_API_KEY: 'test-only',
+    TOOLSWAP_SHOPS: JSON.stringify([{ id: 'alpha', name: 'Alpha', keyHash: hash }, { id: 'beta', name: 'Beta', keyHash: hash }]),
+  });
+  let retains = 0;
+  let recalls = 0;
+  const memory = { mode: 'test', async retain() { retains++; }, async recall() { recalls++; return []; } };
+  const ledger = trialLedger(':memory:');
+  t.after(() => ledger.close());
+  const budget = usageBudget({ TOOLSWAP_HANDOVERS_PER_MINUTE: '1' });
+  const server = createApp(memory, access, { ledger, budget }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  let cookie;
+  const request = (path, method = 'GET', body, from = origin) => fetch(base + path, {
+    method,
+    headers: { origin: from, 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+    body: body && JSON.stringify(body),
+  });
+  const setup = { shop: 'alpha', line: 'P1', format: 'Carton 250', fixture: 'Guide G14' };
+  const trial = { ...setup, date: '2026-12-15T10:00:00Z', substitute: 'G21', result: 'fail', note: 'Misaligned.' };
+  assert.equal((await request('/api/setups')).status, 401);
+  assert.equal((await request('/api/briefs', 'POST', { ...setup, memory: 'on' })).status, 401);
+  assert.equal((await request('/api/trials/TS-proof', 'PUT', trial)).status, 401);
+  assert.equal((await request('/api/session', 'POST', { shop: 'alpha', key }, 'https://wrong.invalid')).status, 403);
+  const login = await request('/api/session', 'POST', { shop: 'alpha', key });
+  assert.equal(login.status, 200);
+  const header = login.headers.get('set-cookie');
+  assert.match(header, /HttpOnly/);
+  assert.match(header, /Secure/);
+  assert.match(header, /SameSite=Strict/);
+  cookie = header.split(';')[0];
+  assert.deepEqual(await (await request('/api/setups')).json(), { setups: [], provider: 'test' });
+  assert.equal((await request('/api/briefs', 'POST', { ...setup, shop: 'beta', memory: 'on' })).status, 403);
+  assert.equal((await request('/api/trials/TS-proof', 'PUT', { ...trial, shop: 'beta' })).status, 403);
+  assert.equal((await request('/api/trials/TS-proof', 'PUT', trial)).status, 200);
+  assert.equal((await request('/api/trials/TS-proof', 'PUT', trial)).status, 200);
+  assert.equal((await request('/api/trials/TS-proof', 'PUT', { ...trial, result: 'pass' })).status, 409);
+  assert.equal(retains, 1);
+  assert.deepEqual((await (await request('/api/setups')).json()).setups, [setup]);
+  assert.equal((await request('/api/briefs', 'POST', { ...setup, memory: 'on' })).status, 200);
+  const limited = await request('/api/briefs', 'POST', { ...setup, memory: 'on' });
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get('retry-after')) > 0);
+  assert.equal(recalls, 1);
+  assert.equal((await request('/api/sign-out', 'POST')).status, 200);
+  assert.equal((await request('/api/setups')).status, 401);
+});

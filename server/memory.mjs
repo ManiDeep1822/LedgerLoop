@@ -49,13 +49,16 @@ export function hindsightMemory(env = process.env) {
       await client.createBank(bank(shop), { name: 'ToolSwap ' + shop, signal: timeout() });
     },
     async retain(trial) {
-      await client.retain(bank(trial.shop), JSON.stringify(trial), {
+      const result = await client.retain(bank(trial.shop), JSON.stringify(trial), {
         documentId: trial.id,
         context: 'Verified packaging changeover trial with its original supervisor note',
         timestamp: trial.date,
         async: false,
         signal: timeout(),
       });
+      if (!result.success || result.async || result.items_count !== 1) {
+        throw new Error('Hindsight did not confirm the trial write.');
+      }
     },
     async recall(setup) {
       const bankId = bank(setup.shop);
@@ -63,11 +66,21 @@ export function hindsightMemory(env = process.env) {
       const result = await client.recall(bankId, query, {
         types: ['world', 'experience'], maxTokens: 2400, signal: timeout(),
       });
-      const ids = [...new Set(result.results.map(item => item.document_id).filter(Boolean))].slice(0, 12);
-      return Promise.all(ids.map(async id => {
-        const doc = await client.getDocument(bankId, id, { signal: timeout() });
-        return JSON.parse(doc.original_text);
-      }));
+      const ids = [...new Set(result.results.map(item => item.document_id).filter(Boolean))].slice(0, 6);
+      const records = [];
+      let incomplete = false;
+      for (let start = 0; start < ids.length; start += 3) {
+        const batch = await Promise.allSettled(ids.slice(start, start + 3).map(async id => {
+          const doc = await client.getDocument(bankId, id, { signal: timeout() });
+          return JSON.parse(doc.original_text);
+        }));
+        for (const item of batch) {
+          if (item.status === 'fulfilled') records.push(item.value);
+          else incomplete = true;
+        }
+      }
+      if (incomplete && !records.length) throw new Error('Recalled source documents could not be loaded.');
+      return incomplete ? { records, incomplete } : records;
     },
   };
 }
