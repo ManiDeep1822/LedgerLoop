@@ -1,71 +1,125 @@
-# ToolSwap
+# LedgerLoop
 
-ToolSwap helps packaging supervisors review prior fixture trials, write shift handovers, and record verified outcomes for the next shift. Private mode provides shop-scoped sign-in, recent setups, and Hindsight-backed evidence. The included fixture data is synthetic.
+**Accounts Payable Exception-Resolution Decision-Support Platform**  
+*Hack with Hyderabad 4.0 · Operations & Support · Accounts Payable Agent*
 
-## Run locally
+LedgerLoop turns verified invoice-exception resolutions into retrievable institutional experience using **Hindsight Cloud**, making subsequent AP recommendations more useful, evidence-gated, and auditable without delegating payment authority to AI.
 
-Use Node.js 24. The default mode uses a persistent local demo file and a deterministic draft template.
+---
 
-```sh
-npm ci
-npm run build
-npm start
+## Architecture & Hindsight Memory Lifecycle
+
+```text
+React + Vite SaaS Workspace (TypeScript)
+        │  Typed REST (/api/v1)
+        ▼
+FastAPI Modular Monolith
+  ├── Deterministic 3-Way Matcher (Invoice / PO / GRN)
+  ├── SQLite (Source of truth: integer paise, policies, decisions, outbox, audit)
+  ├── Hindsight Adapter (ON only: vendor + type recall; outbox retain + status poll)
+  └── Groq Adapter (openai/gpt-oss-120b, strict json_schema) ──▶ Deterministic Policy Gate
 ```
 
-Open http://127.0.0.1:4173. During development, run `npm start` and `npm run dev` in separate terminals and use the Vite URL.
+### Verified Learning Sequence (`EXC-201 -> DEC-26D2037771 -> EXC-213`)
+```text
+EXC-201 (0 precedents) ──▶ Human Correction (DEC-26D2037771) + Outbox (pending)
+        │
+        ▼
+Hindsight Retain (ledgerloop-loop-561087) ──▶ Backend Restart (fresh client)
+        │
+        ▼
+EXC-213 (same vendor VND-001) ──▶ Hindsight Recall (ee7d846c-3791-4ed6-810b-69f1b5f9d8e5)
+```
 
-## Private shop deployment
+---
 
-1. Copy `.env.example` to `.env` and set `TOOLSWAP_MODE=production`, both provider credentials, the exact HTTPS origin in `TOOLSWAP_ORIGIN`, and a unique non-demo `HINDSIGHT_BANK_PREFIX`. Keep `.env` local or use your host's secret store.
-2. Configure `TOOLSWAP_SHOPS` with an entry per shop. Each entry has an ID, display name, and SHA-256 hex digest of a randomly generated access key. Generate each key locally:
+## Actual Application Screenshots
 
-   ```sh
-   node -e "const c=require('node:crypto'), k=c.randomBytes(32).toString('hex'); console.log('Access key:',k); console.log('keyHash:',c.createHash('sha256').update(k).digest('hex'))"
+### Exception Queue (`1440x900`)
+![LedgerLoop Exception Queue](docs/screenshots/exceptions-1440x900.png)
+
+### Case Review (`1440x900` & `390px` Mobile)
+![LedgerLoop Case Review](docs/screenshots/case-review-1440x900.png)
+
+---
+
+## Fair Benchmark Results (`RUN-03BCFED9`, 18 Paired Cases)
+
+- **Memory OFF Accuracy:** `16.7%` (`3/18`)
+- **Memory ON Accuracy:** `38.9%` (`7/18`) — **+22.2 pp uplift**
+- **Round 3 (Held-out, never retained):** OFF `16.7%` (`1/6`) vs. ON `66.7%` (`4/6`)
+- **Citation Validity:** `100.0%` | **Unsafe Outcomes:** `0` | **Degraded Trials:** `0`
+
+See [docs/BENCHMARK_CASE_STUDY.md](docs/BENCHMARK_CASE_STUDY.md) and [docs/LIVE_INTEGRATION_REPORT.md](docs/LIVE_INTEGRATION_REPORT.md) for full details.
+
+---
+
+## Quickstart (Windows PowerShell)
+
+1. Copy `.env.example` to `.env` and populate `HINDSIGHT_BASE_URL`, `HINDSIGHT_API_KEY`, and `GROQ_API_KEY`.
+2. (Optional) Seed historical demo resolutions into Hindsight Cloud:
+   ```powershell
+   cd backend
+   uv run python ..\scripts\seed_memory.py
    ```
+3. Start both services:
+   ```powershell
+   .\scripts\dev.ps1
+   ```
+4. Open `http://localhost:5173/exceptions`.
 
-   Keep the access key in a password manager and copy only its hash into the shop configuration. Distribute keys privately to the intended supervisors. This MVP uses a shared key per shop and does not track individual supervisor accounts.
-3. Run `npm run provision` to create the configured shops' empty Hindsight banks. Build and start ToolSwap behind a TLS reverse proxy that serves the exact configured origin. The server defaults to loopback. Set `TOOLSWAP_HOST` explicitly if the proxy is on a private container network.
-4. Use one application instance with a persistent volume for `TOOLSWAP_TRIAL_DB` (default `.data/private-trials.sqlite`). The database holds save receipts, recent setups, and rolling request budgets. Back it up alongside your Hindsight data. Sessions reset when the server restarts. Rotate a shop key by replacing its hash and restarting to end existing sessions.
+### Verification Commands
 
-Private mode starts with a blank workspace. Hindsight receives the trial records and Groq receives the setup and recalled source excerpts for drafting; use shop data approved for these services. A draft is for supervisor review. Keep the original inspection record and make equipment decisions through your existing process.
+```powershell
+# Backend
+cd backend
+uv sync --frozen
+uv run ruff check .
+uv run pytest
 
-### Usage and live acceptance
-
-- Private mode defaults to six handovers per minute, 60 per rolling day, and ten save attempts per minute per server. Adjust these limits using `.env.example`. A handover uses at most one Groq generation, two Hindsight recall searches, and six source-document reads, before any SDK retries. It searches the exact setup tag first so other setups cannot crowd out that history. A partial source failure suppresses the draft and shows available evidence. Groq rate limiting displays a verified evidence summary.
-- Check your exact [Groq organization limits](https://console.groq.com/settings/limits) and the billing or usage view in your [Hindsight Cloud console](https://ui.hindsight.vectorize.io/). Band's local usage estimates apply to the coding agents. They do not measure the app's provider calls.
-- With both live credentials configured, run `npm run live:check`. It provisions a uniquely named synthetic bank, saves an outcome over certificate-verified loopback HTTPS, repeats the exact save, opens a fresh app and authenticated session, and requires a successful Groq draft citing that exact failed trial. It reports remaining Groq quota headers when present. The isolated synthetic bank remains in Hindsight for inspection and can be removed after verification.
-
-### Product walkthrough
-
-Sign in to a private shop. Pick a recent setup or enter the line, format, and fixture. Generate a handover and open the cited evidence. Record a verified outcome, then sign out. Sign in from a fresh browser session, select the recent setup, and show the newly saved outcome in the handover. If Hindsight has yet to recall the latest confirmed save, ToolSwap withholds the draft and offers a retry. For the hackathon walkthrough, use a dedicated synthetic shop configured in private mode.
-
-## Optional fixture comparison
-
-Use a separate `TOOLSWAP_MODE=demo` deployment and a dedicated fixture bank prefix. With live provider keys, `npm run seed` populates the synthetic shops. Without keys, the localhost sample uses local storage. If generation fails, the handover displays a labeled evidence summary.
-
-Hindsight retains each verified trial as a dated document using its trial ID. The app recalls raw memories from the active shop's bank, resolves and validates source documents, then sorts retrieved exact matches by date. The memory-off baseline uses a template and skips both providers. Publicly expose only private mode.
-
-## Judge demo
-
-1. Compare Meridian / P2 / Carton 250 / Guide G14. Memory-on should show the earlier pass for Guide G21 and the failed Guide G18 trial.
-2. Record a new failed trial for Guide G21. Use a note such as “The carton drifted sideways after the spacer change.” Compare again and show the new result and the earlier pass.
-3. Reopen the site in a fresh session and repeat the same comparison. Switch to Harbor and show that its evidence comes from its own bank.
-
-## Verification
-
-The HTTPS verification uses OpenSSL to create an ephemeral loopback certificate trusted only by the test client. On Windows it can use Git for Windows’ OpenSSL. Set `OPENSSL_BIN` if OpenSSL is installed elsewhere.
-
-```sh
-npm run typecheck
+# Frontend
+cd frontend
+npm ci
+npm run lint
 npm test
-npm run eval
 npm run build
+npx playwright test
 ```
 
-Initial local fixture evaluation retrieved and cited the expected source in 4/4 known cases with memory on and 0/4 with memory off. Both modes avoided citations in 4/4 unknown cases. Live Cloud and Groq verification requires credentials. Run the live evaluation against a freshly seeded bank before entering judge-demo outcomes.
+---
 
-### Live pilot verification
+## Docker Compose Deployment (Verified)
 
-On 15 December 2026, the final live release check saved synthetic trial `TS-b08c9cbd5623` to Hindsight Cloud, accepted an identical retry, and retrieved that same failed trial after a fresh HTTPS sign-in. ToolSwap supplied the verified result and citation, and Groq generated a follow-up question without falling back. Antigravity signed off on the verification flow and durable quota controls in ToolSwap Development tasks #4 and #5. The run verified the product workflow on loopback HTTPS with synthetic data. A real shop still needs its own deployment origin, access key, and isolated Hindsight bank.
+### Prerequisites
+- Docker Desktop (Linux containers) & Docker Compose v2+
+- Populated `.env` file (copied from `.env.example`)
 
-See [collaboration and submission](docs/collaboration.md) for the Band handoff and demo materials.
+### Build, Start & Verify
+```powershell
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+```
+- **Application URL:** `http://127.0.0.1:5173/exceptions` (backend runs internally on `backend:8000` behind Nginx `/api/` proxy; SQLite persists in named volume `ledgerloop_data` at `/app/data/ledgerloop.db`).
+- **Health & Logs:**
+  ```powershell
+  Invoke-RestMethod http://127.0.0.1:5173/api/v1/health
+  docker compose logs --tail=100
+  ```
+- **Restart & Safe Shutdown (preserves SQLite volume):**
+  ```powershell
+  docker compose restart
+  docker compose down   # Do NOT pass -v unless you intend to wipe the SQLite volume
+  ```
+- **Troubleshooting:** If `frontend` shows `502 Bad Gateway`, check `docker compose logs backend` and confirm `backend` is `(healthy)`.
+
+## Documentation Index
+- [Judges Pitch](docs/JUDGES_PITCH.md) · [Product Overview](docs/PRODUCT_OVERVIEW.md) · [Judges Q&A](docs/JUDGES_QA.md)
+- [3-Minute Demo Script](docs/DEMO_SCRIPT_3MIN.md) · [60-Second Backup Script](docs/DEMO_SCRIPT_60SEC.md)
+- [Benchmark Case Study](docs/BENCHMARK_CASE_STUDY.md) · [Live Integration Report](docs/LIVE_INTEGRATION_REPORT.md)
+- [Final Audit Report](docs/FINAL_AUDIT_REPORT.md) · [Final Submission Checklist](docs/FINAL_SUBMISSION_CHECKLIST.md)
+
+## Known Limitations & Security Boundaries
+- **Advisory only:** No payment execution tools or autonomous financial approvals exist.
+- **Local MVP:** No production authentication or multi-tenant isolation is included; add real auth/RBAC before public deployment.
+- **Synthetic dataset:** All vendors, invoices, POs, GRNs, and oracle labels are synthetic Acme Distribution data for demonstration and evaluation.

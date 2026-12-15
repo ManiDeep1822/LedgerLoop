@@ -1,0 +1,67 @@
+import uuid
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from sqlmodel import Session
+
+from app.api.routes.evaluation import router as evaluation_router
+from app.api.routes.exceptions import router as exceptions_router
+from app.api.routes.health import router as health_router
+from app.api.routes.memory import router as memory_router
+from app.core.config import get_settings
+from app.core.database import engine, init_db
+from app.core.errors import register_exception_handlers
+from app.core.logging import configure_logging
+from app.integrations.hindsight import HindsightAdapter
+from app.services.memory import process_pending_memory_operations
+from app.services.seed import seed_demo_data
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    configure_logging()
+    init_db()
+    settings = get_settings()
+    with Session(engine) as session:
+        seed_demo_data(session)
+        adapter = HindsightAdapter(settings)
+        if adapter.is_configured:
+            process_pending_memory_operations(session, adapter, limit=10)
+    yield
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title="LedgerLoop API",
+        version="0.1.0",
+        openapi_url="/api/v1/openapi.json",
+        docs_url="/api/v1/docs",
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.middleware("http")
+    async def attach_request_id(request: Request, call_next):
+        request.state.request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
+
+    register_exception_handlers(app)
+    app.include_router(health_router, prefix="/api/v1")
+    app.include_router(exceptions_router, prefix="/api/v1")
+    app.include_router(memory_router, prefix="/api/v1")
+    app.include_router(evaluation_router, prefix="/api/v1")
+    return app
+
+
+app = create_app()
