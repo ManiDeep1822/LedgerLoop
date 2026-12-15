@@ -69,9 +69,12 @@ async function generate(setup, exact, fallback) {
     const latest = exact[0];
     if (citations.some(id => !exact.some(trial => trial.id === id)) ||
       (latest && !citations.includes(latest.id))) throw new Error('Invalid citations');
-    const requests = response.headers.get('x-ratelimit-remaining-requests');
-    const tokens = response.headers.get('x-ratelimit-remaining-tokens');
-    const quota = { remainingRequestsPerDay: requests, remainingTokensPerMinute: tokens };
+    const quota = {
+      limitRequestsPerDay: response.headers.get('x-ratelimit-limit-requests'),
+      remainingRequestsPerDay: response.headers.get('x-ratelimit-remaining-requests'),
+      limitTokensPerMinute: response.headers.get('x-ratelimit-limit-tokens'),
+      remainingTokensPerMinute: response.headers.get('x-ratelimit-remaining-tokens'),
+    };
     return { draft, generation: 'groq', quota };
   } catch {
     return { draft: fallback, generation: 'fallback' };
