@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { createHash } from 'node:crypto';
 import { HindsightClient } from '@vectorize-io/hindsight-client';
 import { fixtures } from './fixtures.mjs';
 
@@ -42,6 +43,10 @@ export function hindsightMemory(env = process.env) {
   });
   const bank = shop => (env.HINDSIGHT_BANK_PREFIX || 'toolswap-demo') + '-' + shop;
   const timeout = () => AbortSignal.timeout(25_000);
+  const privateMode = env.TOOLSWAP_MODE === 'production';
+  const setupTag = item => 'setup-' + createHash('sha256')
+    .update(JSON.stringify([item.line, item.format, item.fixture]))
+    .digest('hex');
 
   return {
     mode: 'hindsight',
@@ -53,6 +58,7 @@ export function hindsightMemory(env = process.env) {
         documentId: trial.id,
         context: 'Verified packaging changeover trial with its original supervisor note',
         timestamp: trial.date,
+        ...(privateMode ? { tags: [setupTag(trial)] } : {}),
         async: false,
         signal: timeout(),
       });
@@ -63,9 +69,13 @@ export function hindsightMemory(env = process.env) {
     async recall(setup) {
       const bankId = bank(setup.shop);
       const query = ['Verified substitute trial outcomes', setup.line, setup.format, setup.fixture].join(' ');
-      const result = await client.recall(bankId, query, {
-        types: ['world', 'experience'], maxTokens: 2400, signal: timeout(),
+      const recall = options => client.recall(bankId, query, {
+        types: ['world', 'experience'], maxTokens: 2400, signal: timeout(), ...options,
       });
+      let result = privateMode
+        ? await recall({ tags: [setupTag(setup)], tagsMatch: 'all_strict' })
+        : await recall();
+      if (privateMode && !result.results.some(item => item.document_id)) result = await recall();
       const ids = [...new Set(result.results.map(item => item.document_id).filter(Boolean))].slice(0, 6);
       const records = [];
       let incomplete = false;

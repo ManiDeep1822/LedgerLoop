@@ -48,7 +48,7 @@ export function createApp(memory = configuredMemory(), access = privateAccess(),
     try {
       if (ledger) {
         if (!await ledger.save(trial, memory)) {
-          return res.status(409).json({ error: 'This trial ID was already used for a different outcome. Record a new trial.' });
+          return res.status(409).json({ error: 'This trial ID belongs to an earlier submission that may already be stored. To save the edited details, start a new trial.' });
         }
       } else {
         await memory.retain(trial);
