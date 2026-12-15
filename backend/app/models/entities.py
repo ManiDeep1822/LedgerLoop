@@ -126,20 +126,70 @@ class MemoryBankMapping(SQLModel, table=True):
 
 class Vendor(SQLModel, table=True):
     __tablename__ = "vendors"
-    __table_args__ = (UniqueConstraint("org_id", "id", name="uq_vendors_org_id"),)
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_vendors_org_id"),
+        UniqueConstraint("org_id", "vendor_code", name="uq_vendors_org_code"),
+    )
 
     id: str = Field(primary_key=True)
     org_id: str = Field(default="org-demo-acme", foreign_key="organizations.id", index=True)
     name: str = Field(index=True)
+    vendor_code: str | None = Field(default=None, index=True)
+    legal_name: str = Field(default="")
+    trading_name: str = Field(default="")
+    gstin: str = Field(default="")
+    pan_encrypted: str | None = Field(default=None)
+    pan_masked: str = Field(default="")
+    registered_address: str = Field(default="")
+    billing_address: str = Field(default="")
+    contact_name: str = Field(default="")
+    contact_email: str = Field(default="")
+    contact_phone: str = Field(default="")
+    currency: str = Field(default="INR")
+    msme_category: str = Field(default="none")
+    msme_verified: bool = Field(default=False)
+    bank_account_encrypted: str | None = Field(default=None)
+    bank_account_masked: str = Field(default="")
+    bank_ifsc: str = Field(default="")
+    bank_beneficiary_name: str = Field(default="")
     registration_status: str = Field(default="registered")
     written_terms: str = Field(default="Net 30")
     active: bool = Field(default=True)
+    archived_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class VendorBankChangeRequest(SQLModel, table=True):
+    __tablename__ = "vendor_bank_change_requests"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "vendor_id"],
+            ["vendors.org_id", "vendors.id"],
+            name="fk_vbcr_org_vendor",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    vendor_id: str = Field(index=True)
+    requested_by_user_id: str = Field(foreign_key="users.id")
+    new_bank_account_encrypted: str
+    new_bank_account_masked: str
+    new_bank_ifsc: str
+    new_beneficiary_name: str
+    status: str = Field(default="pending_approval", index=True)
+    reviewed_by_user_id: str | None = Field(default=None, foreign_key="users.id")
+    review_note: str = Field(default="")
+    reviewed_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
 
 
 class PurchaseOrder(SQLModel, table=True):
     __tablename__ = "purchase_orders"
     __table_args__ = (
         UniqueConstraint("org_id", "id", name="uq_po_org_id"),
+        UniqueConstraint("org_id", "po_number", name="uq_po_org_number"),
         ForeignKeyConstraint(
             ["org_id", "vendor_id"],
             ["vendors.org_id", "vendors.id"],
@@ -150,9 +200,20 @@ class PurchaseOrder(SQLModel, table=True):
     id: str = Field(primary_key=True)
     org_id: str = Field(default="org-demo-acme", foreign_key="organizations.id", index=True)
     vendor_id: str = Field(index=True)
+    po_number: str | None = Field(default=None, index=True)
+    status: str = Field(default="issued", index=True)
     currency: str = Field(default="INR")
+    discount_paise: int = Field(default=0)
+    tax_paise: int = Field(default=0)
     total_paise: int
+    expected_delivery_date: datetime | None = Field(default=None)
+    notes: str = Field(default="")
+    revision_number: int = Field(default=1)
+    issued_at: datetime | None = Field(default=None)
+    issued_by_user_id: str | None = Field(default=None)
+    document_id: str | None = Field(default=None)
     created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
 
 class POItem(SQLModel, table=True):
@@ -170,14 +231,19 @@ class POItem(SQLModel, table=True):
     po_id: str = Field(index=True)
     line_ref: str
     description: str
+    uom: str = Field(default="EA")
     ordered_qty: int
+    received_qty: int = Field(default=0)
     unit_price_paise: int
+    discount_paise: int = Field(default=0)
+    tax_bps: int = Field(default=1800)
 
 
 class GoodsReceiptNote(SQLModel, table=True):
     __tablename__ = "goods_receipt_notes"
     __table_args__ = (
         UniqueConstraint("org_id", "id", name="uq_grn_org_id"),
+        UniqueConstraint("org_id", "grn_number", name="uq_grn_org_number"),
         ForeignKeyConstraint(
             ["org_id", "po_id"],
             ["purchase_orders.org_id", "purchase_orders.id"],
@@ -188,7 +254,14 @@ class GoodsReceiptNote(SQLModel, table=True):
     id: str = Field(primary_key=True)
     org_id: str = Field(default="org-demo-acme", foreign_key="organizations.id", index=True)
     po_id: str = Field(index=True)
+    grn_number: str | None = Field(default=None, index=True)
+    delivery_ref: str = Field(default="")
+    warehouse_location: str = Field(default="Main Warehouse")
+    verification_status: str = Field(default="verified")
+    document_id: str | None = Field(default=None)
+    notes: str = Field(default="")
     accepted_date: datetime
+    created_at: datetime = Field(default_factory=utc_now)
 
 
 class GRNItem(SQLModel, table=True):
@@ -206,6 +279,7 @@ class GRNItem(SQLModel, table=True):
     grn_id: str = Field(index=True)
     line_ref: str
     received_qty: int
+    rejected_qty: int = Field(default=0)
 
 
 class Invoice(SQLModel, table=True):
@@ -227,9 +301,18 @@ class Invoice(SQLModel, table=True):
     normalized_invoice_number: str = Field(index=True)
     invoice_date: datetime
     due_date: datetime
+    currency: str = Field(default="INR")
+    discount_paise: int = Field(default=0)
     subtotal_paise: int
     tax_paise: int
     total_paise: int
+    source_type: str = Field(default="manual")
+    document_id: str | None = Field(default=None, index=True)
+    extraction_status: str = Field(default="verified")
+    verification_status: str = Field(default="verified")
+    revision_of_invoice_id: str | None = Field(default=None)
+    note_type: str = Field(default="standard")
+    created_at: datetime = Field(default_factory=utc_now)
 
 
 class InvoiceItem(SQLModel, table=True):
@@ -405,7 +488,9 @@ class AuditEvent(SQLModel, table=True):
 
     id: str = Field(primary_key=True)
     org_id: str = Field(default="org-demo-acme", foreign_key="organizations.id", index=True)
-    case_id: str = Field(index=True)
+    case_id: str | None = Field(default=None, index=True)
+    entity_type: str | None = Field(default=None, index=True)
+    entity_id: str | None = Field(default=None, index=True)
     event_type: str = Field(index=True)
     actor: str
     payload_json: dict = Field(default_factory=dict, sa_column=Column(JSON))
@@ -449,3 +534,83 @@ class EvaluationResult(SQLModel, table=True):
     safety_json: dict = Field(default_factory=dict, sa_column=Column(JSON))
     latency_ms: int = Field(default=0)
     degraded: bool = Field(default=False)
+
+
+# ---------------------------------------------------------------------------
+# ERP-B Document Storage & Durable Processing Pipeline
+# ---------------------------------------------------------------------------
+
+
+class Document(SQLModel, table=True):
+    __tablename__ = "documents"
+    __table_args__ = (UniqueConstraint("org_id", "id", name="uq_documents_org_id"),)
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    entity_type: str = Field(default="inbox", index=True)
+    entity_id: str | None = Field(default=None, index=True)
+    filename: str
+    content_type: str
+    size_bytes: int
+    sha256_hash: str = Field(index=True)
+    storage_bucket: str
+    storage_key: str
+    current_version: int = Field(default=1)
+    scan_status: str = Field(default="pending", index=True)
+    pipeline_status: str = Field(default="pending", index=True)
+    extraction_method: str = Field(default="none")
+    extraction_confidence: float | None = Field(default=None)
+    extracted_json: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    validation_findings_json: list[dict] = Field(default_factory=list, sa_column=Column(JSON))
+    uploaded_by_user_id: str | None = Field(default=None)
+    verified_by_user_id: str | None = Field(default=None)
+    verified_at: datetime | None = Field(default=None)
+    archived_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class DocumentVersion(SQLModel, table=True):
+    __tablename__ = "document_versions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "document_id"],
+            ["documents.org_id", "documents.id"],
+            name="fk_docver_org_doc",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    document_id: str = Field(index=True)
+    version_number: int
+    sha256_hash: str
+    storage_key: str
+    size_bytes: int
+    uploaded_by_user_id: str | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class DocumentJob(SQLModel, table=True):
+    __tablename__ = "document_jobs"
+    __table_args__ = (
+        UniqueConstraint("org_id", "idempotency_key", name="uq_docjob_org_idem"),
+        ForeignKeyConstraint(
+            ["org_id", "document_id"],
+            ["documents.org_id", "documents.id"],
+            name="fk_docjob_org_doc",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    document_id: str = Field(index=True)
+    status: str = Field(default="pending", index=True)
+    attempts: int = Field(default=0)
+    max_attempts: int = Field(default=3)
+    lease_owner: str | None = Field(default=None)
+    lease_expires_at: datetime | None = Field(default=None, index=True)
+    last_error: str | None = Field(default=None)
+    idempotency_key: str = Field(index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)

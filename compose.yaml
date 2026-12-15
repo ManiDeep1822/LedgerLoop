@@ -36,6 +36,37 @@ services:
       - ledgerloop_net
     restart: "no"
 
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=ledgerloop_minio
+      - MINIO_ROOT_PASSWORD=ledgerloop_minio_secret
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - ledgerloop_minio:/data
+    networks:
+      - ledgerloop_net
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:stable
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - ledgerloop_clamav:/var/lib/clamav
+    networks:
+      - ledgerloop_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
   backend:
     build:
       context: ./backend
@@ -49,11 +80,19 @@ services:
       - CORS_ORIGINS=http://127.0.0.1:5173,http://localhost:5173
       - DEMO_RESET_ENABLED=false
       - COOKIE_SECURE=false
+      - S3_ENDPOINT_URL=http://minio:9000
+      - S3_ACCESS_KEY=ledgerloop_minio
+      - S3_SECRET_KEY=ledgerloop_minio_secret
+      - S3_BUCKET=ledgerloop-docs
+      - CLAMAV_HOST=clamav
+      - CLAMAV_PORT=3310
     depends_on:
       postgres:
         condition: service_healthy
       db-migrate:
         condition: service_completed_successfully
+      minio:
+        condition: service_started
     volumes:
       - ledgerloop_data:/app/data
     networks:
@@ -65,6 +104,32 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  worker:
+    build:
+      context: ./backend
+    command: ["/app/.venv/bin/python", "-m", "app.workers.document_worker"]
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+psycopg://ledgerloop_app:app_dev_password@postgres:5432/ledgerloop_erp
+      - MIGRATION_DATABASE_URL=postgresql+psycopg://ledgerloop_migrator:migrator_dev_password@postgres:5432/ledgerloop_erp
+      - S3_ENDPOINT_URL=http://minio:9000
+      - S3_ACCESS_KEY=ledgerloop_minio
+      - S3_SECRET_KEY=ledgerloop_minio_secret
+      - S3_BUCKET=ledgerloop-docs
+      - CLAMAV_HOST=clamav
+      - CLAMAV_PORT=3310
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_started
+    networks:
+      - ledgerloop_net
+    restart: unless-stopped
 
   frontend:
     build:
@@ -91,3 +156,5 @@ networks:
 volumes:
   ledgerloop_data:
   ledgerloop_pgdata:
+  ledgerloop_minio:
+  ledgerloop_clamav:

@@ -14,6 +14,15 @@ import { ActivityPage } from "@/features/activity/ActivityPage";
 import { LearningLabPage } from "@/features/evaluation/LearningLabPage";
 import { TeamSettingsPage } from "@/features/settings/TeamSettingsPage";
 import { SecuritySettingsPage } from "@/features/settings/SecuritySettingsPage";
+import { VendorsPage } from "@/features/vendors/VendorsPage";
+import { VendorDetailPage } from "@/features/vendors/VendorDetailPage";
+import { PurchaseOrdersPage } from "@/features/procurement/PurchaseOrdersPage";
+import { PurchaseOrderDetailPage } from "@/features/procurement/PurchaseOrderDetailPage";
+import { GoodsReceiptsPage } from "@/features/procurement/GoodsReceiptsPage";
+import { InvoicesPage } from "@/features/invoices/InvoicesPage";
+import { InvoiceDetailPage } from "@/features/invoices/InvoiceDetailPage";
+import { DocumentInboxPage } from "@/features/documents/DocumentInboxPage";
+import { DocumentVerificationPage } from "@/features/documents/DocumentVerificationPage";
 
 export function App() {
   return (
@@ -35,6 +44,15 @@ export function App() {
           <Route path="/learning-lab" element={<LearningLabPage />} />
           <Route path="/settings/team" element={<TeamSettingsPage />} />
           <Route path="/settings/security" element={<SecuritySettingsPage />} />
+          <Route path="/vendors" element={<VendorsPage />} />
+          <Route path="/vendors/:id" element={<VendorDetailPage />} />
+          <Route path="/procurement/purchase-orders" element={<PurchaseOrdersPage />} />
+          <Route path="/procurement/purchase-orders/:id" element={<PurchaseOrderDetailPage />} />
+          <Route path="/procurement/goods-receipts" element={<GoodsReceiptsPage />} />
+          <Route path="/invoices" element={<InvoicesPage />} />
+          <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
+          <Route path="/inbox/documents" element={<DocumentInboxPage />} />
+          <Route path="/inbox/documents/:id" element={<DocumentVerificationPage />} />
         </Route>
       </Route>
     </Routes>

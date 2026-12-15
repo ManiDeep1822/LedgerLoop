@@ -148,4 +148,90 @@ test.describe("ERP-A Visual & Functional QA", () => {
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test("captures ERP-B master data, procurement, invoices, and document verification workspace", async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/onboarding");
+    const unique = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    await page.locator("#org-name").fill(`ERPB Corp ${unique}`);
+    await page.locator("#admin-name").fill("Priya Nair");
+    await page.locator("#admin-email").fill(`erpb-${unique}@example.com`);
+    await page.locator("#admin-password").fill("StrongPass123!");
+    await page.getByRole("button", { name: /Create workspace/i }).click();
+    await expect(page.getByRole("heading", { name: "Exceptions" })).toBeVisible({ timeout: 15000 });
+
+    // Enable MFA
+    await page.goto("/settings/security");
+    await page.getByRole("button", { name: "Set up TOTP MFA" }).click();
+    const secretText = (await page.locator("code").first().textContent())?.trim() ?? "";
+    await page.locator('input[type="text"]').last().fill(generateTotp(secretText));
+    await page.getByRole("button", { name: "Confirm & enable" }).click();
+    await expect(page.getByText("Enabled", { exact: true })).toBeVisible({ timeout: 10000 });
+
+    // 1. Vendors
+    await page.goto("/vendors");
+    await expect(page.getByRole("heading", { name: "Vendors" })).toBeVisible();
+    await page.getByRole("button", { name: "Add vendor" }).click();
+    await page.getByPlaceholder("Apex Freight Pvt Ltd").fill("Apex ERP-B Logistics");
+    await page.getByPlaceholder("ABCDE1234F", { exact: true }).fill("ZZZPQ9876K");
+    await page.getByPlaceholder("009911223344").fill("998877665544");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("******876K")).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "vendors-1440x900.png") });
+
+    // 2. Purchase Orders
+    await page.goto("/procurement/purchase-orders");
+    await expect(page.getByRole("heading", { name: "Purchase Orders" })).toBeVisible();
+    await page.getByRole("button", { name: "New purchase order" }).click();
+    await page.getByRole("button", { name: "Issue PO" }).click();
+    await expect(page.getByText("issued").first()).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "purchase-orders-1440x900.png") });
+
+    // 3. Goods Receipts
+    await page.goto("/procurement/goods-receipts");
+    await expect(page.getByRole("heading", { name: "Goods Receipts" })).toBeVisible();
+    await page.getByRole("button", { name: "Record GRN" }).click();
+    await expect(page.getByText("GRN-")).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "goods-receipts-1440x900.png") });
+
+    // 4. Document Inbox & Verification Workspace (CSV upload -> verify -> invoice)
+    await page.goto("/inbox/documents");
+    await expect(page.getByRole("heading", { name: "Document Inbox" })).toBeVisible();
+    await page.getByLabel("Upload financial document").setInputFiles({
+      name: `erpb-${unique}.csv`,
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        `invoice_number,invoice_date,due_date,line_ref,description,qty,unit_price_paise,tax_paise\nINV-E2E-${unique},2026-12-10,2026-12-30,10,Logistics Lot,100,100000,1800000\n`
+      ),
+    });
+    await page.getByRole("button", { name: "Upload & ingest" }).click();
+    await expect(page.getByRole("heading", { name: `erpb-${unique}.csv` })).toBeVisible({
+      timeout: 15000,
+    });
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "document-verification-1440x900.png"),
+    });
+
+    await page.getByRole("button", { name: "Confirm & create invoice" }).click();
+    await expect(page).toHaveURL(/\/(exceptions|invoices)\//, { timeout: 15000 });
+
+    await page.goto("/inbox/documents");
+    await expect(page.getByText(`erpb-${unique}.csv`)).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "document-inbox-1440x900.png") });
+
+    await page.goto("/invoices");
+    await expect(page.getByRole("heading", { name: "Invoices" })).toBeVisible();
+    await expect(page.getByText(`INV-E2E-${unique}`)).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "invoices-1440x900.png") });
+
+    expect(consoleErrors).toEqual([]);
+  });
 });

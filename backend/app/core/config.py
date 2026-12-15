@@ -48,6 +48,17 @@ class Settings(BaseSettings):
     resend_api_key: str = Field(default="")
     email_from: str = Field(default="noreply@ledgerloop.local")
 
+    # ERP-B S3/MinIO, ClamAV & Document Processing settings
+    s3_endpoint_url: str = Field(default="")
+    s3_access_key: str = Field(default="ledgerloop_minio")
+    s3_secret_key: str = Field(default="ledgerloop_minio_secret")
+    s3_bucket: str = Field(default="ledgerloop-docs")
+    s3_region: str = Field(default="ap-south-1")
+    clamav_host: str = Field(default="")
+    clamav_port: int = Field(default=3310)
+    clamav_required: bool = Field(default=False)
+    max_upload_bytes: int = Field(default=15 * 1024 * 1024)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

@@ -3,12 +3,17 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  Building2,
+  ClipboardCheck,
   Database,
+  FileInput,
   FileSpreadsheet,
+  FileText,
   FlaskConical,
   LayoutGrid,
   LogOut,
   Menu,
+  PackageCheck,
   Shield,
   Users,
   X,
@@ -22,6 +27,14 @@ const NAV_ITEMS = [
   { to: "/exceptions", label: "Exceptions", icon: FileSpreadsheet },
   { to: "/memory", label: "Memory", icon: Database },
   { to: "/activity", label: "Activity", icon: Activity },
+];
+
+const ERP_ITEMS = [
+  { to: "/vendors", label: "Vendors", icon: Building2 },
+  { to: "/procurement/purchase-orders", label: "Purchase Orders", icon: ClipboardCheck },
+  { to: "/procurement/goods-receipts", label: "Goods Receipts", icon: PackageCheck },
+  { to: "/invoices", label: "Invoices", icon: FileText },
+  { to: "/inbox/documents", label: "Document Inbox", icon: FileInput },
 ];
 
 const EVAL_ITEMS = [{ to: "/learning-lab", label: "Learning Lab", icon: FlaskConical }];
@@ -55,6 +68,13 @@ export function AppShell() {
     if (location.pathname.startsWith("/learning-lab")) return "Evaluation / Learning Lab";
     if (location.pathname.startsWith("/settings/team")) return "Settings / Team & Roles";
     if (location.pathname.startsWith("/settings/security")) return "Settings / Security & MFA";
+    if (location.pathname.startsWith("/vendors")) return "Master Data / Vendors";
+    if (location.pathname.startsWith("/procurement/purchase-orders"))
+      return "Procurement / Purchase Orders";
+    if (location.pathname.startsWith("/procurement/goods-receipts"))
+      return "Procurement / Goods Receipts";
+    if (location.pathname.startsWith("/invoices")) return "Accounts Payable / Invoices";
+    if (location.pathname.startsWith("/inbox/documents")) return "Ingestion / Document Inbox";
     return "Workspace";
   })();
 
@@ -137,6 +157,31 @@ export function AppShell() {
 
         <nav className="space-y-1 p-3" aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Procurement &amp; AP
+          </div>
+          {ERP_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink

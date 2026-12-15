@@ -1,6 +1,9 @@
 from app.models.entities import (
     AuditEvent,
     Decision,
+    Document,
+    DocumentJob,
+    DocumentVersion,
     EmailVerificationToken,
     EvaluationResult,
     EvaluationRun,
@@ -24,11 +27,15 @@ from app.models.entities import (
     SessionFamily,
     User,
     Vendor,
+    VendorBankChangeRequest,
 )
 
 __all__ = [
     "AuditEvent",
     "Decision",
+    "Document",
+    "DocumentJob",
+    "DocumentVersion",
     "EmailVerificationToken",
     "EvaluationResult",
     "EvaluationRun",
@@ -52,4 +59,5 @@ __all__ = [
     "SessionFamily",
     "User",
     "Vendor",
+    "VendorBankChangeRequest",
 ]

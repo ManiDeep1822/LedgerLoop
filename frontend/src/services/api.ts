@@ -312,4 +312,146 @@ export const api = {
       `/evaluation/runs/${encodeURIComponent(runId)}`,
       { signal }
     ),
+
+  // ERP-B Vendors
+  listVendors: (params: { q?: string; status?: string; page?: number } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    if (params.status) qs.set("status", params.status);
+    if (params.page) qs.set("page", String(params.page));
+    return request<{ items: Array<Record<string, unknown>>; total: number }>(`/vendors?${qs.toString()}`, {
+      signal,
+    });
+  },
+  createVendor: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/vendors", { method: "POST", body: JSON.stringify(body) }),
+  getVendor: (id: string, signal?: AbortSignal) =>
+    request<{
+      vendor: Record<string, unknown>;
+      bank_change_requests: Array<Record<string, unknown>>;
+      documents: Array<Record<string, unknown>>;
+      audit_events: Array<Record<string, unknown>>;
+    }>(`/vendors/${encodeURIComponent(id)}`, { signal }),
+  updateVendor: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  archiveVendor: (id: string) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(id)}/archive`, { method: "POST" }),
+  activateVendor: (id: string) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(id)}/activate`, {
+      method: "POST",
+    }),
+  requestBankChange: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/vendors/${encodeURIComponent(id)}/bank-change-requests`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  reviewBankChange: (vendorId: string, reqId: string, body: { decision: string; note?: string }) =>
+    request<Record<string, unknown>>(
+      `/vendors/${encodeURIComponent(vendorId)}/bank-change-requests/${encodeURIComponent(reqId)}/review`,
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+
+  // ERP-B Procurement (PO & GRN)
+  listPurchaseOrders: (params: { status?: string; q?: string } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set("status", params.status);
+    if (params.q) qs.set("q", params.q);
+    return request<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/procurement/purchase-orders?${qs.toString()}`,
+      { signal }
+    );
+  },
+  createPurchaseOrder: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/procurement/purchase-orders", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getPurchaseOrder: (id: string, signal?: AbortSignal) =>
+    request<{
+      purchase_order: Record<string, unknown>;
+      items: Array<Record<string, unknown>>;
+      goods_receipts: Array<Record<string, unknown>>;
+      documents: Array<Record<string, unknown>>;
+      audit_events: Array<Record<string, unknown>>;
+    }>(`/procurement/purchase-orders/${encodeURIComponent(id)}`, { signal }),
+  issuePurchaseOrder: (id: string) =>
+    request<Record<string, unknown>>(`/procurement/purchase-orders/${encodeURIComponent(id)}/issue`, {
+      method: "POST",
+    }),
+  cancelPurchaseOrder: (id: string) =>
+    request<Record<string, unknown>>(`/procurement/purchase-orders/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+    }),
+  listGoodsReceipts: (poId = "", signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>(
+      `/procurement/goods-receipts${poId ? `?po_id=${encodeURIComponent(poId)}` : ""}`,
+      { signal }
+    ),
+  createGoodsReceipt: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/procurement/goods-receipts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  // ERP-B Invoices
+  listInvoices: (params: { q?: string; source_type?: string } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    if (params.source_type) qs.set("source_type", params.source_type);
+    return request<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/invoices?${qs.toString()}`,
+      { signal }
+    );
+  },
+  createManualInvoice: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/invoices", { method: "POST", body: JSON.stringify(body) }),
+  getInvoice: (id: string, signal?: AbortSignal) =>
+    request<{
+      invoice: Record<string, unknown>;
+      items: Array<Record<string, unknown>>;
+      exception_case: Record<string, unknown> | null;
+    }>(`/invoices/${encodeURIComponent(id)}`, { signal }),
+
+  // ERP-B Documents & Extraction Verification
+  listDocuments: (params: { pipeline_status?: string } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.pipeline_status) qs.set("pipeline_status", params.pipeline_status);
+    return request<{ items: Array<Record<string, unknown>>; total: number }>(
+      `/documents?${qs.toString()}`,
+      { signal }
+    );
+  },
+  uploadDocument: async (formData: FormData) => {
+    const csrfMatch = document.cookie.match(/(?:^|;\s*)ll_csrf_token=([^;]+)/);
+    const headers: Record<string, string> = {};
+    if (csrfMatch) headers["X-CSRF-Token"] = decodeURIComponent(csrfMatch[1]);
+    const res = await fetch("/api/v1/documents/upload", {
+      method: "POST",
+      credentials: "include",
+      headers,
+      body: formData,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => null);
+      throw new ApiError(res.status, errBody?.error?.code ?? "UPLOAD_FAILED", errBody?.error?.message ?? "Upload failed.");
+    }
+    return res.json() as Promise<{ document: Record<string, unknown>; duplicate_of: string | null }>;
+  },
+  getDocument: (id: string, signal?: AbortSignal) =>
+    request<{
+      document: Record<string, unknown>;
+      versions: Array<Record<string, unknown>>;
+      jobs: Array<Record<string, unknown>>;
+      audit_events: Array<Record<string, unknown>>;
+    }>(`/documents/${encodeURIComponent(id)}`, { signal }),
+  verifyDocument: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/documents/${encodeURIComponent(id)}/verify`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  retryDocument: (id: string) =>
+    request<Record<string, unknown>>(`/documents/${encodeURIComponent(id)}/retry`, { method: "POST" }),
 };
