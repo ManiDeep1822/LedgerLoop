@@ -33,7 +33,7 @@ Private mode starts with a blank workspace. Hindsight receives the trial records
 
 - Private mode defaults to six handovers per minute, 60 per rolling day, and ten save attempts per minute per server. Adjust these limits using `.env.example`. A handover uses at most one Groq generation, two Hindsight recall searches, and six source-document reads, before any SDK retries. It searches the exact setup tag first so other setups cannot crowd out that history. A partial source failure suppresses the draft and shows available evidence. Groq rate limiting displays a verified evidence summary.
 - Check your exact [Groq organization limits](https://console.groq.com/settings/limits) and the billing or usage view in your [Hindsight Cloud console](https://ui.hindsight.vectorize.io/). Band's local usage estimates apply to the coding agents. They do not measure the app's provider calls.
-- With both live credentials configured, run `npm run live:check`. It provisions a uniquely named synthetic bank, saves an outcome through HTTP, repeats the exact save, opens a fresh app and authenticated session, and requires a successful Groq draft citing that exact failed trial. It reports remaining Groq quota headers when present. The isolated synthetic bank remains in Hindsight for inspection and can be removed after verification.
+- With both live credentials configured, run `npm run live:check`. It provisions a uniquely named synthetic bank, saves an outcome over certificate-verified loopback HTTPS, repeats the exact save, opens a fresh app and authenticated session, and requires a successful Groq draft citing that exact failed trial. It reports remaining Groq quota headers when present. The isolated synthetic bank remains in Hindsight for inspection and can be removed after verification.
 
 ### Product walkthrough
 
@@ -52,6 +52,8 @@ Hindsight retains each verified trial as a dated document using its trial ID. Th
 3. Reopen the site in a fresh session and repeat the same comparison. Switch to Harbor and show that its evidence comes from its own bank.
 
 ## Verification
+
+The HTTPS verification uses OpenSSL to create an ephemeral loopback certificate trusted only by the test client. On Windows it can use Git for Windows’ OpenSSL. Set `OPENSSL_BIN` if OpenSSL is installed elsewhere.
 
 ```sh
 npm run typecheck
