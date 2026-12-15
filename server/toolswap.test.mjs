@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { createApp } from './index.mjs';
 import { localMemory } from './memory.mjs';
 import { setups } from './fixtures.mjs';
-import { selectEvidence } from './brief.mjs';
+import { brief, selectEvidence } from './brief.mjs';
 
 test('HTTP handover persists across app instances, isolates shops and retries by ID', async t => {
   const folder = await mkdtemp(join(tmpdir(), 'toolswap-'));
@@ -59,4 +59,17 @@ test('evidence rejects malformed and cross-shop documents and sorts exact matche
   const result = selectEvidence(setups[0], [null, { ...record, shop: 'harbor' }, { ...record, line: 'P3', id: 'R1' }, record]);
   assert.deepEqual(result.exact.map(trial => trial.id), ['A1']);
   assert.deepEqual(result.related.map(trial => trial.id), ['R1']);
+});
+
+test('an unavailable memory provider produces neither a draft nor a no-match claim', async () => {
+  const memory = {
+    async recall() { throw new Error('Provider unavailable'); },
+  };
+  assert.deepEqual(await brief(memory, setups[0], 'on'), {
+    draft: '',
+    generation: 'skipped',
+    status: 'unavailable',
+    evidence: { exact: [], related: [] },
+    verifiedSummary: '',
+  });
 });

@@ -31,6 +31,7 @@ function Evidence({ trial, related }: { trial: Trial; related?: boolean }) {
 function App() {
   const [setup, setSetup] = useState(initial);
   const [presets, setPresets] = useState<Setup[]>([]);
+  const [presetIndex, setPresetIndex] = useState('');
   const [provider, setProvider] = useState('');
   const [baseline, setBaseline] = useState<Brief>();
   const [memory, setMemory] = useState<Brief>();
@@ -45,8 +46,9 @@ function App() {
       .catch(() => setError('Could not connect to the ToolSwap server.'));
   }, []);
 
-  function update(next: Setup) {
+  function update(next: Setup, selectedPreset = '') {
     setSetup(next);
+    setPresetIndex(selectedPreset);
     setBaseline(undefined);
     setMemory(undefined);
     setOutcome(freshOutcome());
@@ -58,6 +60,7 @@ function App() {
     event.preventDefault();
     setBusy('compare');
     setError('');
+    setNotice('');
     try {
       const [off, on] = await Promise.all(
         ['off', 'on'].map(mode => request<Brief>('/api/briefs', 'POST', { ...setup, memory: mode })),
@@ -95,7 +98,7 @@ function App() {
     <main>
       <div className="intro"><p className="eyebrow">Shift operations</p><h1>Changeover handover</h1><p>See what the previous shift tried before repeating a fixture trial.</p></div>
       <form className="panel setup" onSubmit={compare}>
-        <div className="row"><h2>Changeover setup</h2><select aria-label="Load an example" disabled={!!busy} value="" onChange={event => update(presets[Number(event.target.value)])}>
+        <div className="row"><h2>Changeover setup</h2><select aria-label="Load an example" disabled={!!busy} value={presetIndex} onChange={event => update(presets[Number(event.target.value)], event.target.value)}>
           <option value="" disabled>Load an example</option>
           {presets.map((item, index) => <option key={index} value={index}>{shops[item.shop]} / {item.format}</option>)}
         </select></div>
@@ -114,7 +117,8 @@ function App() {
       </div>
       <section className="compare" aria-label="Handover comparison" aria-busy={busy === 'compare'}>
         <article className="panel draft"><h2>Memory off</h2><p>{baseline?.draft || 'Run a comparison to see the handover without trial history.'}</p></article>
-        <article className="panel draft with-memory"><h2>Memory on</h2><p>{memory?.draft || 'Matching trial history and the drafted handover appear here.'}</p>
+        <article className="panel draft with-memory"><h2>Memory on</h2>
+          {memory?.status !== 'unavailable' && <p>{memory?.draft || 'Matching trial history and the drafted handover appear here.'}</p>}
           {memory?.generation === 'groq' && memory.evidence.exact.length > 0 && <small>Verified record. {memory.verifiedSummary}</small>}
           {memory?.status === 'unavailable' && <p role="status" className="problem">Trial history could not be checked. Retry the comparison.</p>}
           {memory?.generation === 'fallback' && <small>Model unavailable. Showing the evidence summary.</small>}

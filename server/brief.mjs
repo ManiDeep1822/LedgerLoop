@@ -80,6 +80,9 @@ export async function brief(memory, setup, mode) {
       status = 'unavailable';
     }
   }
+  if (status === 'unavailable') {
+    return { draft: '', generation: 'skipped', status, evidence, verifiedSummary: '' };
+  }
   const verifiedSummary = evidenceSummary(evidence.exact);
   return { ...await generate(setup, evidence.exact, verifiedSummary), status, evidence, verifiedSummary };
 }
