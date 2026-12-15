@@ -23,13 +23,47 @@ export class ApiError extends Error {
   }
 }
 
+export interface AuthMeResponse {
+  user: {
+    id: string;
+    email: string;
+    full_name: string;
+    mfa_enabled: boolean;
+    mfa_verified: boolean;
+  };
+  active_organization: {
+    id: string;
+    name: string;
+    role: string;
+    approval_limit_paise: number;
+  };
+  memberships: Array<{
+    org_id: string;
+    org_name: string;
+    role: string;
+  }>;
+}
+
+function getCsrfCookie(): string {
+  const match = document.cookie.match(/(?:^|;\s*)ll_csrf_token=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const csrf = getCsrfCookie();
+    if (csrf) headers["X-CSRF-Token"] = csrf;
+  }
+
   const res = await fetch(`/api/v1${path}`, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
+    credentials: "include",
+    headers,
   });
   if (!res.ok) {
     let parsed: ApiErrorEnvelope | null = null;
@@ -49,6 +83,128 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  getMe: (signal?: AbortSignal) => request<AuthMeResponse>("/auth/me", { signal }),
+
+  login: (body: { email: string; password: string; org_id?: string }) =>
+    request<{
+      user: {
+        id: string;
+        email: string;
+        full_name: string;
+        mfa_enabled: boolean;
+        mfa_required_for_action: boolean;
+      };
+      organization: { id: string; name: string; role: string };
+    }>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
+
+  registerOrg: (body: {
+    organization_name: string;
+    full_name: string;
+    email: string;
+    password: string;
+  }) =>
+    request<{
+      user: { id: string; email: string; full_name: string };
+      organization: { id: string; name: string; role: string };
+      dev_email_verification_token?: string;
+    }>("/auth/register-org", { method: "POST", body: JSON.stringify(body) }),
+
+  logout: () => request<{ logged_out: boolean }>("/auth/logout", { method: "POST" }),
+  logoutAll: () =>
+    request<{ revoked_sessions: number }>("/auth/logout-all", { method: "POST" }),
+
+  switchOrg: (org_id: string) =>
+    request<{ organization: { id: string; name: string; role: string } }>(
+      "/auth/switch-org",
+      { method: "POST", body: JSON.stringify({ org_id }) }
+    ),
+
+  requestPasswordReset: (email: string) =>
+    request<{ accepted: boolean; dev_reset_token?: string }>(
+      "/auth/password-reset/request",
+      { method: "POST", body: JSON.stringify({ email }) }
+    ),
+
+  confirmPasswordReset: (body: { token: string; new_password: string }) =>
+    request<{ password_reset: boolean }>("/auth/password-reset/confirm", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  setupMfa: () =>
+    request<{ secret: string; provisioning_uri: string; recovery_codes: string[] }>(
+      "/auth/mfa/setup",
+      { method: "POST" }
+    ),
+
+  enableMfa: (code: string) =>
+    request<{ mfa_enabled: boolean; mfa_verified: boolean }>("/auth/mfa/enable", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+
+  verifyMfa: (code: string) =>
+    request<{ mfa_verified: boolean }>("/auth/mfa/verify", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+
+  recoverMfa: (code: string) =>
+    request<{ mfa_verified: boolean; remaining_recovery_codes: number }>("/auth/mfa/recover", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+
+  verifyEmail: (token: string) =>
+    request<{ verified: boolean }>("/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    }),
+
+  listMembers: (signal?: AbortSignal) =>
+    request<{
+      members: Array<{
+        id: string;
+        user_id: string;
+        email: string;
+        full_name: string;
+        role: string;
+        approval_limit_paise: number;
+        status: string;
+      }>;
+      pending_invitations: Array<{
+        id: string;
+        email: string;
+        role: string;
+        expires_at: string;
+      }>;
+    }>("/orgs/members", { signal }),
+
+  createInvitation: (body: {
+    email: string;
+    role: string;
+    approval_limit_paise: number;
+  }) =>
+    request<{ id: string; email: string; role: string; dev_invite_token?: string }>(
+      "/orgs/invitations",
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+
+  acceptInvitation: (body: { token: string; full_name: string; password: string }) =>
+    request<{ accepted: boolean; org_id: string; role: string }>(
+      "/orgs/invitations/accept",
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+
+  updateMembership: (
+    membershipId: string,
+    body: { role?: string; approval_limit_paise?: number; status?: string }
+  ) =>
+    request<{ id: string; role: string; status: string }>(
+      `/orgs/members/${encodeURIComponent(membershipId)}`,
+      { method: "PATCH", body: JSON.stringify(body) }
+    ),
+
   getSystemStatus: (signal?: AbortSignal) =>
     request<SystemStatus>("/system/status", { signal }),
 

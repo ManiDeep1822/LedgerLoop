@@ -218,6 +218,12 @@ def test_eval_parity_held_out_not_retained_and_exceptions_sorting():
     app.dependency_overrides[get_eval_groq] = lambda: fake_groq
 
     client = TestClient(app)
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"email": "priya.nair@acmedist.local", "password": "DemoPass123!"},
+    )
+    assert login_res.status_code == 200
+    client.headers.update({"X-CSRF-Token": client.cookies.get("ll_csrf_token", "")})
 
     # Check sorting by total_paise desc
     sorted_res = client.get("/api/v1/exceptions?sort_by=total_paise&sort_dir=desc")

@@ -52,6 +52,12 @@ def test_evaluation_run_creates_isolated_metrics_and_results():
     app.dependency_overrides[get_eval_groq] = lambda: fake_groq
 
     client = TestClient(app)
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"email": "priya.nair@acmedist.local", "password": "DemoPass123!"},
+    )
+    assert login_res.status_code == 200
+    client.headers.update({"X-CSRF-Token": client.cookies.get("ll_csrf_token", "")})
     res = client.post("/api/v1/evaluation/runs", json={"seed": 42, "max_cases": 6})
     assert res.status_code == 200
     run = res.json()

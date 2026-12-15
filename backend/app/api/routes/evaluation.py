@@ -4,8 +4,14 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
+from app.core.auth import (
+    AuthContext,
+    get_current_auth,
+    get_tenant_session,
+    require_csrf,
+    require_roles,
+)
 from app.core.config import Settings, get_settings
-from app.core.database import get_session
 from app.core.errors import AppError
 from app.integrations.groq_client import GroqAdapter
 from app.integrations.hindsight import HindsightAdapter
@@ -28,10 +34,11 @@ class CreateEvaluationRequest(BaseModel):
     max_cases: int = Field(default=24, ge=6, le=32)
 
 
-@router.post("/runs")
+@router.post("/runs", dependencies=[Depends(require_csrf)])
 def create_evaluation_run(
     body: CreateEvaluationRequest,
-    session: Annotated[Session, Depends(get_session)],
+    auth: Annotated[AuthContext, Depends(require_roles("AP_LEAD", "CONTROLLER", "FINANCE_ADMIN"))],
+    session: Annotated[Session, Depends(get_tenant_session)],
     settings: Annotated[Settings, Depends(get_settings)],
     hindsight: Annotated[HindsightAdapter, Depends(get_hindsight_adapter)],
     groq: Annotated[GroqAdapter, Depends(get_groq_adapter)],
@@ -41,6 +48,7 @@ def create_evaluation_run(
         settings=settings,
         hindsight=hindsight,
         groq=groq,
+        org_id=auth.org_id,
         seed=body.seed,
         max_cases=body.max_cases,
     )
@@ -48,22 +56,34 @@ def create_evaluation_run(
 
 
 @router.get("/runs")
-def list_evaluation_runs(session: Annotated[Session, Depends(get_session)]):
-    runs = session.exec(select(EvaluationRun).order_by(EvaluationRun.created_at.desc())).all()
+def list_evaluation_runs(
+    auth: Annotated[AuthContext, Depends(get_current_auth)],
+    session: Annotated[Session, Depends(get_tenant_session)],
+):
+    runs = session.exec(
+        select(EvaluationRun)
+        .where(EvaluationRun.org_id == auth.org_id)
+        .order_by(EvaluationRun.created_at.desc())
+    ).all()
     return {"items": [r.model_dump() for r in runs]}
 
 
 @router.get("/runs/{run_id}")
 def get_evaluation_run(
     run_id: str,
-    session: Annotated[Session, Depends(get_session)],
+    auth: Annotated[AuthContext, Depends(get_current_auth)],
+    session: Annotated[Session, Depends(get_tenant_session)],
 ):
-    run = session.get(EvaluationRun, run_id)
+    run = session.exec(
+        select(EvaluationRun).where(
+            EvaluationRun.id == run_id, EvaluationRun.org_id == auth.org_id
+        )
+    ).first()
     if run is None:
         raise AppError(404, "RUN_NOT_FOUND", f"Evaluation run {run_id} not found.")
     results = session.exec(
         select(EvaluationResult)
-        .where(EvaluationResult.run_id == run_id)
+        .where(EvaluationResult.run_id == run_id, EvaluationResult.org_id == auth.org_id)
         .order_by(EvaluationResult.round_num, EvaluationResult.case_id)
     ).all()
     return {

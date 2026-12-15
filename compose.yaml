@@ -1,4 +1,41 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=ledgerloop_erp
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_dev_password
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - ledgerloop_pgdata:/var/lib/postgresql/data
+      - ./backend/postgres-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - ledgerloop_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ledgerloop_erp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  db-migrate:
+    build:
+      context: ./backend
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+psycopg://ledgerloop_migrator:migrator_dev_password@postgres:5432/ledgerloop_erp
+      - MIGRATION_DATABASE_URL=postgresql+psycopg://ledgerloop_migrator:migrator_dev_password@postgres:5432/ledgerloop_erp
+    command: ["/app/.venv/bin/alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ledgerloop_net
+    restart: "no"
+
   backend:
     build:
       context: ./backend
@@ -7,9 +44,16 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=sqlite:////app/data/ledgerloop.db
+      - DATABASE_URL=postgresql+psycopg://ledgerloop_app:app_dev_password@postgres:5432/ledgerloop_erp
+      - MIGRATION_DATABASE_URL=postgresql+psycopg://ledgerloop_migrator:migrator_dev_password@postgres:5432/ledgerloop_erp
       - CORS_ORIGINS=http://127.0.0.1:5173,http://localhost:5173
       - DEMO_RESET_ENABLED=false
+      - COOKIE_SECURE=false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
     volumes:
       - ledgerloop_data:/app/data
     networks:
@@ -46,3 +90,4 @@ networks:
 
 volumes:
   ledgerloop_data:
+  ledgerloop_pgdata:
