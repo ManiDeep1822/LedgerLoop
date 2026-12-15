@@ -13,7 +13,7 @@ const draftSchema = setupSchema.extend({ memory: z.enum(['on', 'off']) });
 
 export function createApp(memory = configuredMemory(), access = privateAccess(), {
   ledger = access && trialLedger(process.env.TOOLSWAP_TRIAL_DB),
-  budget = access && usageBudget(),
+  budget = access && usageBudget(ledger),
 } = {}) {
   const app = express();
   app.disable('x-powered-by');

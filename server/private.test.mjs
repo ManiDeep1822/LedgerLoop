@@ -24,7 +24,7 @@ test('private workspaces deny anonymous and cross-shop requests, preserve retry,
   const memory = { mode: 'test', async retain() { retains++; }, async recall() { recalls++; return []; } };
   const ledger = trialLedger(':memory:');
   t.after(() => ledger.close());
-  const budget = usageBudget({ TOOLSWAP_HANDOVERS_PER_MINUTE: '1' });
+  const budget = usageBudget(ledger, { TOOLSWAP_HANDOVERS_PER_MINUTE: '1' });
   const server = createApp(memory, access, { ledger, budget }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -65,6 +65,28 @@ test('private workspaces deny anonymous and cross-shop requests, preserve retry,
   assert.equal(recalls, 1);
   assert.equal((await request('/api/sign-out', 'POST')).status, 200);
   assert.equal((await request('/api/setups')).status, 401);
+});
+
+test('rolling provider budgets survive opening a new ledger and expire at their window boundary', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'toolswap-budget-'));
+  const file = join(folder, 'trials.sqlite');
+  const now = 1_000_000_000;
+  let ledger;
+  try {
+    ledger = trialLedger(file);
+    assert.equal(ledger.reserveUsage('handover', now, 1, 2), 0);
+    assert.equal(ledger.reserveUsage('trial', now, 1), 0);
+    ledger.close();
+    ledger = trialLedger(file);
+    assert.equal(ledger.reserveUsage('handover', now + 1000, 1, 2), 59_000);
+    assert.equal(ledger.reserveUsage('trial', now + 1000, 1), 59_000);
+    assert.equal(ledger.reserveUsage('handover', now + 60_000, 1, 2), 0);
+    assert.equal(ledger.reserveUsage('handover', now + 120_000, 1, 2), 86_280_000);
+    assert.equal(ledger.reserveUsage('handover', now + 86_400_000, 1, 2), 0);
+  } finally {
+    ledger?.close();
+    await rm(folder, { recursive: true, force: true });
+  }
 });
 
 test('a failed provider write can be retried after restart without replacing its original outcome', async () => {
