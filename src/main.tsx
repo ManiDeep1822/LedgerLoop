@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import { newTrialId, request } from './api';
 import './style.css';
 
 type Setup = { shop: string; line: string; format: string; fixture: string };
@@ -15,15 +16,8 @@ const initial = { shop: 'meridian', line: 'P2', format: 'Carton 250', fixture: '
 const labels: Record<string, string> = { pass: 'Passed', fail: 'Failed', revoked: 'Revoked' };
 const shops: Record<string, string> = { meridian: 'Meridian Packaging', harbor: 'Harbor Packaging' };
 
-async function request<T>(url: string, method = 'GET', body?: object): Promise<T> {
-  const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
-  const payload = await res.json();
-  if (!res.ok) throw new Error(payload.error || 'Request failed.');
-  return payload;
-}
-
 function freshOutcome(): Outcome {
-  return { id: 'TS-' + crypto.randomUUID(), date: new Date().toISOString(), substitute: '', result: 'pass', note: '' };
+  return { id: newTrialId(), date: new Date().toISOString(), substitute: '', result: 'pass', note: '' };
 }
 
 function Evidence({ trial, related }: { trial: Trial; related?: boolean }) {
