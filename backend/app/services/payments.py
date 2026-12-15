@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import re
 import uuid
 from datetime import UTC, date, datetime
 from typing import Any
@@ -13,6 +14,7 @@ from app.core.errors import AppError
 from app.models.entities import (
     Account,
     AuditEvent,
+    Document,
     Invoice,
     Payable,
     PaymentAllocation,
@@ -397,6 +399,9 @@ def export_payment_batch_csv(
     return exp, repeat_warning
 
 
+_UTR_PATTERN = re.compile(r"^[A-Za-z0-9\-/]{6,40}$")
+
+
 def record_settlement_evidence(
     session: Session,
     *,
@@ -410,9 +415,49 @@ def record_settlement_evidence(
     period_id: str,
     status: str = "verified",
     evidence_note: str = "",
+    evidence_document_id: str | None = None,
+    evidence_type: str = "utr_advice",
 ) -> SettlementEvidence:
     if status not in {"verified", "failed"}:
         raise AppError(422, "INVALID_SETTLEMENT_STATUS", "Status must be verified or failed.")
+    if evidence_type not in {"bank_confirmation", "statement_line", "utr_advice"}:
+        raise AppError(422, "INVALID_EVIDENCE_TYPE", "Invalid settlement evidence type.")
+
+    clean_utr = utr_reference.strip()
+    if status == "verified":
+        if not _UTR_PATTERN.match(clean_utr):
+            raise AppError(
+                422,
+                "INVALID_UTR_REFERENCE",
+                "Verified settlement requires a valid 6-40 character alphanumeric UTR reference.",
+            )
+        if evidence_type == "bank_confirmation" and not evidence_document_id:
+            raise AppError(
+                422,
+                "EVIDENCE_DOCUMENT_REQUIRED",
+                "Bank confirmation evidence type requires an uploaded evidence_document_id.",
+            )
+        if evidence_document_id:
+            doc = session.exec(
+                select(Document).where(
+                    Document.org_id == org_id, Document.id == evidence_document_id
+                )
+            ).first()
+            if doc is None:
+                raise AppError(404, "EVIDENCE_DOCUMENT_NOT_FOUND", "Evidence document not found.")
+        dup_utr = session.exec(
+            select(SettlementEvidence).where(
+                SettlementEvidence.org_id == org_id,
+                SettlementEvidence.utr_reference == clean_utr,
+                SettlementEvidence.status == "verified",
+            )
+        ).first()
+        if dup_utr is not None:
+            raise AppError(
+                409,
+                "DUPLICATE_UTR_REFERENCE",
+                f"UTR reference {clean_utr} is already used by settlement {dup_utr.id}.",
+            )
 
     idem_key = f"settle-{payment_item_id}"
     existing = session.exec(
