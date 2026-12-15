@@ -1330,3 +1330,40 @@ def prepare_tax_accounting_mapping(
                 }
             )
     return lines
+
+
+def ensure_tax_rule_authorized_for_posting(
+    session: Session,
+    *,
+    org_id: str,
+    calc: TaxCalculation,
+    allow_synthetic_demo: bool = False,
+) -> None:
+    """Block real financial posting on unsupported calculations or unverified CA rules."""
+    if calc.status == "unsupported":
+        raise AppError(
+            422,
+            "UNSUPPORTED_TAX_CALCULATION",
+            "Unsupported tax calculation requires specialist review before financial posting.",
+        )
+    if allow_synthetic_demo:
+        return
+    if calc.rule_version_id:
+        rv = session.exec(
+            select(TaxRuleVersion).where(
+                TaxRuleVersion.org_id == org_id, TaxRuleVersion.id == calc.rule_version_id
+            )
+        ).first()
+        if rv is not None:
+            src = session.exec(
+                select(RegulatorySource).where(
+                    RegulatorySource.org_id == org_id,
+                    RegulatorySource.id == rv.regulatory_source_id,
+                )
+            ).first()
+            if src is not None and src.professional_review_status == "pending_ca_review":
+                raise AppError(
+                    409,
+                    "CA_REVIEW_REQUIRED",
+                    "Tax rule is marked pending_ca_review; CA verification is required before real financial posting.",
+                )

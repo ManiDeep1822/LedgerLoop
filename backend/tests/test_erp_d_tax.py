@@ -494,3 +494,63 @@ def test_rule_immutability_maker_checker_and_rls_isolation(pg_client):
         headers={"X-CSRF-Token": client.cookies.get("ll_csrf_token") or ""},
     )
     assert forb.status_code == 403
+
+
+def test_erp_d_step0_first_time_concurrent_tds_and_ca_review_gate(pg_client):
+    client, engine = pg_client
+    ctx = _register_and_mfa(client, f"{_uid('step0d')}@example.com", _uid("Step0D Org"))
+    csrf = ctx["csrf"]
+    org_id = ctx["org"]["id"]
+    user_id = ctx["user"]["id"]
+
+    # Brand new vendor with 0 prior TDS deductions; 2 concurrent invoices of Rs 60,000 each
+    # (Rs 60k > 30k single threshold for 194C/393, cumulative must be 60k and 120k, never both 60k)
+    with Session(engine) as s:
+        set_tenant_context(s, org_id)
+        v = Vendor(id=_uid("V-NEW"), org_id=org_id, name="New Concurrent Vendor", pan_masked="******999Z")
+        s.add(v)
+        s.flush()
+        dt = datetime(2026, 6, 1, tzinfo=timezone.utc)
+        i1 = Invoice(
+            id=_uid("INV-C1"), org_id=org_id, vendor_id=v.id,
+            invoice_number="CONC-1", normalized_invoice_number="CONC1",
+            invoice_date=dt, due_date=dt, subtotal_paise=6000000, tax_paise=0, total_paise=6000000,
+        )
+        i2 = Invoice(
+            id=_uid("INV-C2"), org_id=org_id, vendor_id=v.id,
+            invoice_number="CONC-2", normalized_invoice_number="CONC2",
+            invoice_date=dt, due_date=dt, subtotal_paise=6000000, tax_paise=0, total_paise=6000000,
+        )
+        s.add_all([i1, i2])
+        s.flush()
+        i1_id, i2_id = i1.id, i2.id
+        s.commit()
+
+    def _run_first_tds(inv_id: str) -> int:
+        with Session(engine) as s:
+            set_tenant_context(s, org_id)
+            _, ded = calculate_invoice_tds(
+                s, org_id=org_id, invoice_id=inv_id, actor_user_id=user_id,
+                category_code="TDS_CONTRACTOR", credit_date=date(2026, 6, 1),
+            )
+            cum = ded.cumulative_fy_paise if ded else 0
+            s.commit()
+            return cum
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(_run_first_tds, i1_id)
+        f2 = pool.submit(_run_first_tds, i2_id)
+        results = sorted([f1.result(), f2.result()])
+    assert results == [6000000, 12000000]
+
+    # Verify pending_ca_review blocks real posting unless allow_synthetic_demo=True
+    from app.models.entities import TaxCalculation
+    from app.services.tax import ensure_tax_rule_authorized_for_posting
+
+    with Session(engine) as s:
+        set_tenant_context(s, org_id)
+        calc = s.exec(select(TaxCalculation).where(TaxCalculation.org_id == org_id, TaxCalculation.invoice_id == i1_id)).one()
+        with pytest.raises(Exception) as exc:
+            ensure_tax_rule_authorized_for_posting(s, org_id=org_id, calc=calc, allow_synthetic_demo=False)
+        assert exc.value.code == "CA_REVIEW_REQUIRED"
+        ensure_tax_rule_authorized_for_posting(s, org_id=org_id, calc=calc, allow_synthetic_demo=True)
