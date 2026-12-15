@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { privateAccess } from './access.mjs';
 import { usageBudget } from './budget.mjs';
 import { createApp } from './index.mjs';
@@ -60,4 +63,29 @@ test('private workspaces deny anonymous and cross-shop requests, preserve retry,
   assert.equal(recalls, 1);
   assert.equal((await request('/api/sign-out', 'POST')).status, 200);
   assert.equal((await request('/api/setups')).status, 401);
+});
+
+test('a failed provider write can be retried after restart without replacing its original outcome', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'toolswap-ledger-'));
+  const file = join(folder, 'trials.sqlite');
+  const trial = { shop: 'alpha', id: 'TS-durable', line: 'P1', format: 'Box', fixture: 'Guide', result: 'fail' };
+  let ledger;
+  let successfulWrites = 0;
+  try {
+    ledger = trialLedger(file);
+    await assert.rejects(ledger.save(trial, { async retain() { throw new Error('timeout'); } }), /timeout/);
+    assert.deepEqual(ledger.setups(trial.shop), []);
+    ledger.close();
+    ledger = trialLedger(file);
+    const memory = { async retain() { successfulWrites++; } };
+    assert.equal(await ledger.save({ ...trial, result: 'pass' }, memory), false);
+    assert.equal(await ledger.save(trial, memory), true);
+    ledger.close();
+    ledger = trialLedger(file);
+    assert.equal(await ledger.save(trial, memory), true);
+    assert.equal(successfulWrites, 1);
+  } finally {
+    ledger?.close();
+    await rm(folder, { recursive: true, force: true });
+  }
 });

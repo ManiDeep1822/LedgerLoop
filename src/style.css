@@ -34,6 +34,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .result.fail,.result.revoked,.feedback.problem{color:#842f22;background:#faebe5}
 .outcome-fields{grid-template-columns:2fr 1fr;margin:13px 0}
 .outcome button{margin-top:13px}
+.outcome button.secondary{margin-left:8px;background:#e7eee5;color:#192824}
 .feedback{padding:10px 15px;background:#e4f0d9;border-radius:8px;margin:14px 0 0}
 .problem{color:#842f22}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

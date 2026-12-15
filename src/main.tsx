@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { newTrialId, request } from './api';
+import { newTrialId, request, RequestError } from './api';
 import './style.css';
 
 type Setup = { shop: string; line: string; format: string; fixture: string };
@@ -42,6 +42,7 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [trialConflict, setTrialConflict] = useState(false);
 
   useEffect(() => {
     request<{ setups: Setup[]; provider: string }>('/api/setups')
@@ -55,6 +56,7 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
     setBaseline(undefined);
     setMemory(undefined);
     setOutcome(freshOutcome());
+    setTrialConflict(false);
     setError('');
     setNotice('');
   }
@@ -88,6 +90,7 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
     setBusy('save');
     setError('');
     setNotice('');
+    setTrialConflict(false);
     try {
       const { id, ...values } = outcome;
       await request('/api/trials/' + id, 'PUT', { ...setup, ...values });
@@ -103,6 +106,7 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
       setNotice('Trial saved. Generate a new handover to recall the updated history.');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Save failed.');
+      setTrialConflict(failure instanceof RequestError && failure.status === 409);
     } finally {
       setBusy('');
     }
@@ -154,7 +158,13 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
             <label>Result<select value={outcome.result} onChange={e => setOutcome({ ...outcome, result: e.target.value })}>{Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
           </div>
           <label>Supervisor note<textarea required rows={3} maxLength={800} value={outcome.note} placeholder="What did you observe during the trial?" onChange={e => setOutcome({ ...outcome, note: e.target.value })}/></label>
-          <button disabled={!!busy}>{busy === 'save' ? 'Saving…' : 'Save trial'}</button></fieldset>
+          <button disabled={!!busy}>{busy === 'save' ? 'Saving…' : 'Save trial'}</button>
+          {trialConflict && <button className="secondary" type="button" onClick={() => {
+            setOutcome(previous => ({ ...freshOutcome(), substitute: previous.substitute, result: previous.result, note: previous.note }));
+            setTrialConflict(false);
+            setError('');
+            setNotice('New trial started. Review the details before saving.');
+          }}>Start a new trial</button>}</fieldset>
         </form>
       </div>
     </main>
