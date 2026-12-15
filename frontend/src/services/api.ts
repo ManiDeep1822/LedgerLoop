@@ -582,4 +582,85 @@ export const api = {
     if (params.to_date) qs.set("to_date", params.to_date);
     return request<Record<string, unknown>>(`/reports/trial-balance?${qs.toString()}`, { signal });
   },
+
+  // ERP-D Versioned Indian Tax & Compliance
+  getTaxOverview: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/tax/overview", { signal }),
+  listTaxRegistrations: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/tax/registrations", { signal }),
+  createTaxRegistration: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/tax/registrations", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listTaxRules: (status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (status) qs.set("status", status);
+    return request<{
+      items: Array<Record<string, unknown>>;
+      regimes: Array<Record<string, unknown>>;
+      categories: Array<Record<string, unknown>>;
+      sources: Array<Record<string, unknown>>;
+    }>(`/tax/rules?${qs.toString()}`, { signal });
+  },
+  getTaxRuleDetail: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/tax/rules/${encodeURIComponent(id)}`, { signal }),
+  bootstrapTaxRules: () =>
+    request<{ regimes: number; rules: number }>("/tax/rules/bootstrap", { method: "POST" }),
+  createTaxRule: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/tax/rules", { method: "POST", body: JSON.stringify(body) }),
+  transitionTaxRule: (id: string, action: "review" | "activate" | "supersede") =>
+    request<Record<string, unknown>>(`/tax/rules/${encodeURIComponent(id)}/${action}`, {
+      method: "POST",
+    }),
+  listHsnSac: (signal?: AbortSignal) =>
+    request<{ hsn: Array<Record<string, unknown>>; sac: Array<Record<string, unknown>> }>(
+      "/tax/hsn-sac",
+      { signal }
+    ),
+  listTaxCalculations: (params: { tax_domain?: string; invoice_id?: string } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.tax_domain) qs.set("tax_domain", params.tax_domain);
+    if (params.invoice_id) qs.set("invoice_id", params.invoice_id);
+    return request<{ items: Array<Record<string, unknown>> }>(`/tax/calculations?${qs.toString()}`, {
+      signal,
+    });
+  },
+  computeInvoiceGst: (invoiceId: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/tax/invoices/${encodeURIComponent(invoiceId)}/compute-gst`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  computeInvoiceTds: (invoiceId: string, body: Record<string, unknown>) =>
+    request<{ calculation: Record<string, unknown>; deduction: Record<string, unknown> | null }>(
+      `/tax/invoices/${encodeURIComponent(invoiceId)}/compute-tds`,
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+  listItc: (eligibilityStatus?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (eligibilityStatus) qs.set("eligibility_status", eligibilityStatus);
+    return request<{ items: Array<Record<string, unknown>> }>(`/tax/itc?${qs.toString()}`, { signal });
+  },
+  updateItc: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/tax/itc/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  listTaxReconciliation: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/tax/reconciliation", { signal }),
+  importGstr2bCsv: (csvText: string, periodCode?: string) =>
+    request<{ imported_count: number }>("/tax/reconciliation/gstr2b-import", {
+      method: "POST",
+      body: JSON.stringify({ csv_text: csvText, period_code: periodCode }),
+    }),
+  getGstReport: (signal?: AbortSignal) =>
+    request<{ disclaimer: string; items: Array<Record<string, unknown>> }>("/reports/gst", { signal }),
+  getTdsReport: (fiscalYear?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (fiscalYear) qs.set("fiscal_year", fiscalYear);
+    return request<{ disclaimer: string; items: Array<Record<string, unknown>> }>(
+      `/reports/tds?${qs.toString()}`,
+      { signal }
+    );
+  },
 };

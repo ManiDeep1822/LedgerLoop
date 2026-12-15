@@ -326,4 +326,73 @@ test.describe("ERP-A Visual & Functional QA", () => {
 
     expect(consoleErrors).toEqual([]);
   });
+
+  test("captures ERP-D versioned Indian tax, GST, TDS Sec 393, ITC, GSTR-2B, and reports", async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/onboarding");
+    const unique = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    await page.locator("#org-name").fill(`ERPD Corp ${unique}`);
+    await page.locator("#admin-name").fill("Kavya Iyer");
+    await page.locator("#admin-email").fill(`erpd-${unique}@example.com`);
+    await page.locator("#admin-password").fill("StrongPass123!");
+    await page.getByRole("button", { name: /Create workspace/i }).click();
+    await expect(page.getByRole("heading", { name: "Exceptions" })).toBeVisible({ timeout: 15000 });
+
+    // Enable MFA
+    await page.goto("/settings/security");
+    await page.getByRole("button", { name: "Set up TOTP MFA" }).click();
+    const secretText = (await page.locator("code").first().textContent())?.trim() ?? "";
+    await page.locator('input[type="text"]').last().fill(generateTotp(secretText));
+    await page.getByRole("button", { name: "Confirm & enable" }).click();
+    await expect(page.getByText("Enabled", { exact: true })).toBeVisible({ timeout: 10000 });
+
+    // 1. Tax Hub
+    await page.goto("/tax");
+    await expect(
+      page.getByRole("heading", { name: /Indian Tax & Compliance Engine/i })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "tax-overview-1440x900.png") });
+
+    // 2. Versioned Tax Rules (1961 vs 2025 Sec 393)
+    await page.goto("/tax/rules");
+    await expect(page.getByRole("heading", { name: "Versioned Tax Rules" })).toBeVisible();
+    await expect(page.getByText("393(1)-T6(i)").first()).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "tax-rules-1440x900.png") });
+
+    // 3. GST & TDS Calculators, ITC, Reconciliation & Reports
+    await page.goto("/tax/gst");
+    await expect(page.getByRole("heading", { name: "GST Determination Engine" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "tax-gst-1440x900.png") });
+
+    await page.goto("/tax/tds");
+    await expect(page.getByRole("heading", { name: /TDS Engine/i })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "tax-tds-1440x900.png") });
+
+    await page.goto("/tax/itc");
+    await expect(page.getByRole("heading", { name: /Input Tax Credit/i })).toBeVisible();
+
+    await page.goto("/tax/reconciliation");
+    await expect(page.getByRole("heading", { name: "GSTR-2B Reconciliation" })).toBeVisible();
+
+    await page.goto("/reports/gst");
+    await expect(
+      page.getByRole("heading", { name: /GST Purchase & Liability Register/i })
+    ).toBeVisible();
+
+    await page.goto("/reports/tds");
+    await expect(
+      page.getByRole("heading", { name: /TDS Deduction & Liability Register/i })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "tax-reports-1440x900.png") });
+
+    expect(consoleErrors).toEqual([]);
+  });
 });

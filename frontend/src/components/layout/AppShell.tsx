@@ -51,6 +51,17 @@ const ACCOUNTING_ITEMS = [
   { to: "/reports/trial-balance", label: "Trial Balance", icon: Scale },
 ];
 
+const TAX_ITEMS = [
+  { to: "/tax", label: "Tax Hub", icon: Shield },
+  { to: "/tax/gst", label: "GST Calculator", icon: FileText },
+  { to: "/tax/tds", label: "TDS Calculator", icon: FileSpreadsheet },
+  { to: "/tax/itc", label: "ITC Register", icon: ClipboardCheck },
+  { to: "/tax/reconciliation", label: "GSTR-2B Recon", icon: Database },
+  { to: "/tax/rules", label: "Tax Rules", icon: Layers },
+  { to: "/reports/gst", label: "GST Report", icon: FileText },
+  { to: "/reports/tds", label: "TDS Report", icon: FileText },
+];
+
 const EVAL_ITEMS = [{ to: "/learning-lab", label: "Learning Lab", icon: FlaskConical }];
 
 const SETTINGS_ITEMS = [
@@ -97,6 +108,15 @@ export function AppShell() {
     if (location.pathname.startsWith("/accounting/ledger")) return "Accounting / General Ledger";
     if (location.pathname.startsWith("/accounting")) return "Accounting / Overview";
     if (location.pathname.startsWith("/reports/trial-balance")) return "Reports / Trial Balance";
+    if (location.pathname.startsWith("/reports/gst")) return "Reports / GST Purchase Register";
+    if (location.pathname.startsWith("/reports/tds")) return "Reports / TDS Deduction Register";
+    if (location.pathname.startsWith("/tax/gst")) return "Tax & Compliance / GST Engine";
+    if (location.pathname.startsWith("/tax/tds")) return "Tax & Compliance / TDS Engine";
+    if (location.pathname.startsWith("/tax/itc")) return "Tax & Compliance / ITC Register";
+    if (location.pathname.startsWith("/tax/reconciliation")) return "Tax & Compliance / GSTR-2B Recon";
+    if (location.pathname.startsWith("/tax/rules/")) return "Tax & Compliance / Rule Detail";
+    if (location.pathname.startsWith("/tax/rules")) return "Tax & Compliance / Tax Rules";
+    if (location.pathname.startsWith("/tax")) return "Tax & Compliance / Hub";
     return "Workspace";
   })();
 
@@ -235,6 +255,32 @@ export function AppShell() {
                 key={item.to}
                 to={item.to}
                 end={item.to === "/accounting"}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Tax &amp; Compliance
+          </div>
+          {TAX_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/tax"}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(

@@ -15,6 +15,7 @@ from app.api.routes.invoices import router as invoices_router
 from app.api.routes.memory import router as memory_router
 from app.api.routes.orgs import router as orgs_router
 from app.api.routes.procurement import router as procurement_router
+from app.api.routes.tax import router as tax_router
 from app.api.routes.vendors import router as vendors_router
 from app.core.config import get_settings
 from app.core.database import engine, init_db
@@ -72,6 +73,7 @@ def create_app() -> FastAPI:
     app.include_router(invoices_router, prefix="/api/v1")
     app.include_router(documents_router, prefix="/api/v1")
     app.include_router(accounting_router, prefix="/api/v1")
+    app.include_router(tax_router, prefix="/api/v1")
     return app
 
 

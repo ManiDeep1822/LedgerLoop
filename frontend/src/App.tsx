@@ -30,6 +30,15 @@ import { JournalDetailPage } from "@/pages/JournalDetailPage";
 import { GeneralLedgerPage } from "@/pages/GeneralLedgerPage";
 import { AccountingPeriodsPage } from "@/pages/AccountingPeriodsPage";
 import { TrialBalancePage } from "@/pages/TrialBalancePage";
+import { TaxOverviewPage } from "@/pages/TaxOverviewPage";
+import { TaxGstPage } from "@/pages/TaxGstPage";
+import { TaxTdsPage } from "@/pages/TaxTdsPage";
+import { TaxItcPage } from "@/pages/TaxItcPage";
+import { TaxReconciliationPage } from "@/pages/TaxReconciliationPage";
+import { TaxRulesPage } from "@/pages/TaxRulesPage";
+import { TaxRuleDetailPage } from "@/pages/TaxRuleDetailPage";
+import { GstReportPage } from "@/pages/GstReportPage";
+import { TdsReportPage } from "@/pages/TdsReportPage";
 
 export function App() {
   return (
@@ -67,6 +76,15 @@ export function App() {
           <Route path="/accounting/ledger" element={<GeneralLedgerPage />} />
           <Route path="/accounting/periods" element={<AccountingPeriodsPage />} />
           <Route path="/reports/trial-balance" element={<TrialBalancePage />} />
+          <Route path="/tax" element={<TaxOverviewPage />} />
+          <Route path="/tax/gst" element={<TaxGstPage />} />
+          <Route path="/tax/tds" element={<TaxTdsPage />} />
+          <Route path="/tax/itc" element={<TaxItcPage />} />
+          <Route path="/tax/reconciliation" element={<TaxReconciliationPage />} />
+          <Route path="/tax/rules" element={<TaxRulesPage />} />
+          <Route path="/tax/rules/:id" element={<TaxRuleDetailPage />} />
+          <Route path="/reports/gst" element={<GstReportPage />} />
+          <Route path="/reports/tds" element={<TdsReportPage />} />
         </Route>
       </Route>
     </Routes>

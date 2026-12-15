@@ -32,6 +32,7 @@ from app.core.security import (
 )
 from app.core.tenant import set_tenant_context
 from app.services.accounting import seed_starter_coa
+from app.services.tax import seed_default_indian_tax_rules
 from app.models.entities import (
     EmailVerificationToken,
     MemoryBankMapping,
@@ -241,6 +242,7 @@ def register_organization(
     session.add(default_vendor)
     session.add(verify_tok)
     seed_starter_coa(session, org.id, actor_user_id=user.id)
+    seed_default_indian_tax_rules(session, org.id, actor_user_id=user.id)
 
     _issue_session_cookies(
         response=response,

@@ -795,3 +795,425 @@ class PostingIdempotencyRecord(SQLModel, table=True):
     source_id: str
     journal_id: str
     created_at: datetime = Field(default_factory=utc_now)
+
+
+# ---------------------------------------------------------------------------
+# ERP-D Versioned Indian Tax & Compliance Engine
+# ---------------------------------------------------------------------------
+
+
+class RegulatorySource(SQLModel, table=True):
+    __tablename__ = "regulatory_sources"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_reg_src_org_id"),
+        UniqueConstraint("org_id", "legislation_ref", name="uq_reg_src_org_ref"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    source_url: str
+    legislation_ref: str
+    effective_date: date
+    expiry_date: date | None = Field(default=None)
+    transaction_category: str
+    last_verified_date: date
+    professional_review_status: str = Field(default="pending_ca_review")
+    notes: str = Field(default="")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class TaxRegime(SQLModel, table=True):
+    __tablename__ = "tax_regimes"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_tax_regime_org_id"),
+        UniqueConstraint("org_id", "code", name="uq_tax_regime_org_code"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    code: str = Field(index=True)  # gst_2017 | it_act_1961 | it_act_2025
+    name: str
+    tax_domain: str = Field(index=True)  # gst | tds
+    effective_from: date
+    effective_to: date | None = Field(default=None)
+    description: str = Field(default="")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class TaxCategory(SQLModel, table=True):
+    __tablename__ = "tax_categories"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_tax_cat_org_id"),
+        UniqueConstraint("org_id", "code", name="uq_tax_cat_org_code"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    code: str = Field(index=True)
+    name: str
+    tax_domain: str = Field(index=True)  # gst | tds
+    description: str = Field(default="")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class TaxRuleVersion(SQLModel, table=True):
+    __tablename__ = "tax_rule_versions"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_tax_rule_org_id"),
+        ForeignKeyConstraint(
+            ["org_id", "regime_id"],
+            ["tax_regimes.org_id", "tax_regimes.id"],
+            name="fk_tax_rule_org_regime",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "category_id"],
+            ["tax_categories.org_id", "tax_categories.id"],
+            name="fk_tax_rule_org_cat",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "regulatory_source_id"],
+            ["regulatory_sources.org_id", "regulatory_sources.id"],
+            name="fk_tax_rule_org_regsrc",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    regime_id: str = Field(index=True)
+    category_id: str = Field(index=True)
+    regulatory_source_id: str = Field(index=True)
+    version_number: int = Field(default=1)
+    section_code: str = Field(index=True)
+    traces_payment_code: str | None = Field(default=None)
+    return_form: str | None = Field(default=None)
+    description: str = Field(default="")
+    effective_from: date = Field(index=True)
+    effective_to: date | None = Field(default=None, index=True)
+    status: str = Field(default="draft", index=True)  # draft | reviewed | active | superseded
+    is_rcm: bool = Field(default=False)
+    is_itc_blocked_17_5: bool = Field(default=False)
+    single_txn_threshold_paise: int = Field(
+        default=0, sa_column=Column(BigInteger, nullable=False)
+    )
+    annual_threshold_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    higher_rate_no_pan_bps: int = Field(default=2000)
+    created_by_user_id: str = Field(foreign_key="users.id")
+    reviewed_by_user_id: str | None = Field(default=None, foreign_key="users.id")
+    activated_by_user_id: str | None = Field(default=None, foreign_key="users.id")
+    activated_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class TaxRate(SQLModel, table=True):
+    __tablename__ = "tax_rates"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "rule_version_id"],
+            ["tax_rule_versions.org_id", "tax_rule_versions.id"],
+            name="fk_tax_rate_org_rule",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    rule_version_id: str = Field(index=True)
+    component_code: str = Field(index=True)  # CGST | SGST | UTGST | IGST | CESS | TDS_IND_HUF | TDS_OTHER
+    rate_bps: int = Field(default=0)
+    cess_bps: int = Field(default=0)
+
+
+class HSNClassification(SQLModel, table=True):
+    __tablename__ = "hsn_classifications"
+    __table_args__ = (UniqueConstraint("org_id", "code", "effective_from", name="uq_hsn_org_code_eff"),)
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    code: str = Field(index=True)
+    description: str
+    gst_category: str = Field(default="standard")  # standard | exempt | nil_rated | zero_rated | non_gst
+    gst_rate_bps: int = Field(default=1800)
+    cess_bps: int = Field(default=0)
+    is_rcm_applicable: bool = Field(default=False)
+    is_itc_blocked_17_5: bool = Field(default=False)
+    effective_from: date
+    effective_to: date | None = Field(default=None)
+
+
+class SACClassification(SQLModel, table=True):
+    __tablename__ = "sac_classifications"
+    __table_args__ = (UniqueConstraint("org_id", "code", "effective_from", name="uq_sac_org_code_eff"),)
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    code: str = Field(index=True)
+    description: str
+    gst_category: str = Field(default="standard")
+    gst_rate_bps: int = Field(default=1800)
+    cess_bps: int = Field(default=0)
+    is_rcm_applicable: bool = Field(default=False)
+    is_itc_blocked_17_5: bool = Field(default=False)
+    effective_from: date
+    effective_to: date | None = Field(default=None)
+
+
+class OrgTaxRegistration(SQLModel, table=True):
+    __tablename__ = "org_tax_registrations"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_org_tax_reg_org_id"),
+        UniqueConstraint("org_id", "gstin", name="uq_org_tax_reg_gstin"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    location_name: str
+    gstin: str = Field(index=True)
+    state_code: str = Field(index=True)
+    is_union_territory: bool = Field(default=False)
+    is_primary: bool = Field(default=False)
+    pan_masked: str = Field(default="")
+    tan: str = Field(default="")
+    composition_scheme: bool = Field(default=False)
+    active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class TaxCalculation(SQLModel, table=True):
+    __tablename__ = "tax_calculations"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_tax_calc_org_id"),
+        ForeignKeyConstraint(
+            ["org_id", "invoice_id"],
+            ["invoices.org_id", "invoices.id"],
+            name="fk_tax_calc_org_invoice",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "vendor_id"],
+            ["vendors.org_id", "vendors.id"],
+            name="fk_tax_calc_org_vendor",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    invoice_id: str = Field(index=True)
+    vendor_id: str = Field(index=True)
+    tax_domain: str = Field(index=True)  # gst | tds
+    rule_version_id: str | None = Field(default=None, index=True)
+    regime_code: str = Field(default="")
+    statutory_ref: str = Field(default="")
+    effective_date: date
+    trigger_event_date: date | None = Field(default=None)
+    pricing_mode: str = Field(default="exclusive")  # exclusive | inclusive
+    place_of_supply_state: str = Field(default="")
+    supplier_state: str = Field(default="")
+    supply_type: str = Field(default="intra_state")
+    is_reverse_charge: bool = Field(default=False)
+    taxable_base_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    tax_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    cgst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    sgst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    utgst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    igst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    cess_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    vendor_reported_tax_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    difference_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    rounding_note: str = Field(default="Decimal ROUND_HALF_UP to integer paise")
+    explanation: str = Field(default="")
+    validation_findings_json: list[dict] = Field(default_factory=list, sa_column=Column(JSON))
+    professional_review_status: str = Field(default="pending_ca_review")
+    status: str = Field(default="computed", index=True)  # computed | unsupported | reviewed
+    created_by_user_id: str = Field(foreign_key="users.id")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class TaxCalculationLine(SQLModel, table=True):
+    __tablename__ = "tax_calculation_lines"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "tax_calculation_id"],
+            ["tax_calculations.org_id", "tax_calculations.id"],
+            name="fk_tax_calc_line_org_calc",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    tax_calculation_id: str = Field(index=True)
+    line_ref: str
+    hsn_sac_code: str = Field(default="")
+    tax_category: str = Field(default="standard")
+    taxable_base_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    applied_rate_bps: int = Field(default=0)
+    tax_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    cgst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    sgst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    utgst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    igst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    cess_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+
+
+class TaxLiability(SQLModel, table=True):
+    __tablename__ = "tax_liabilities"
+    __table_args__ = (
+        UniqueConstraint("org_id", "idempotency_key", name="uq_tax_liab_org_idem"),
+        ForeignKeyConstraint(
+            ["org_id", "tax_calculation_id"],
+            ["tax_calculations.org_id", "tax_calculations.id"],
+            name="fk_tax_liab_org_calc",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    tax_calculation_id: str = Field(index=True)
+    invoice_id: str = Field(index=True)
+    liability_type: str = Field(index=True)  # rcm_output | tds_payable | gst_output
+    amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    status: str = Field(default="accrued", index=True)
+    idempotency_key: str = Field(index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class InputTaxCredit(SQLModel, table=True):
+    __tablename__ = "input_tax_credits"
+    __table_args__ = (
+        UniqueConstraint("org_id", "invoice_id", name="uq_itc_org_invoice"),
+        ForeignKeyConstraint(
+            ["org_id", "tax_calculation_id"],
+            ["tax_calculations.org_id", "tax_calculations.id"],
+            name="fk_itc_org_calc",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    tax_calculation_id: str = Field(index=True)
+    invoice_id: str = Field(index=True)
+    eligibility_status: str = Field(
+        default="potentially_eligible", index=True
+    )  # potentially_eligible | pending_docs | eligible | ineligible | blocked_17_5 | reversed | reclaimed
+    gstr2b_status: str = Field(default="unmatched", index=True)  # unmatched | matched | mismatch
+    eligible_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    ineligible_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    reversed_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    reclaimed_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    reason: str = Field(default="")
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class TaxCertificate(SQLModel, table=True):
+    __tablename__ = "tax_certificates"
+    __table_args__ = (
+        UniqueConstraint("org_id", "certificate_number", name="uq_tax_cert_org_num"),
+        ForeignKeyConstraint(
+            ["org_id", "vendor_id"],
+            ["vendors.org_id", "vendors.id"],
+            name="fk_tax_cert_org_vendor",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    vendor_id: str = Field(index=True)
+    certificate_number: str
+    section_code: str
+    reduced_rate_bps: int = Field(default=0)
+    valid_from: date
+    valid_to: date
+    limit_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    utilized_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    status: str = Field(default="active", index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class TDSDeduction(SQLModel, table=True):
+    __tablename__ = "tds_deductions"
+    __table_args__ = (
+        UniqueConstraint("org_id", "idempotency_key", name="uq_tds_ded_org_idem"),
+        ForeignKeyConstraint(
+            ["org_id", "vendor_id"],
+            ["vendors.org_id", "vendors.id"],
+            name="fk_tds_org_vendor",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "invoice_id"],
+            ["invoices.org_id", "invoices.id"],
+            name="fk_tds_org_invoice",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "rule_version_id"],
+            ["tax_rule_versions.org_id", "tax_rule_versions.id"],
+            name="fk_tds_org_rule",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    tax_calculation_id: str = Field(index=True)
+    vendor_id: str = Field(index=True)
+    invoice_id: str = Field(index=True)
+    rule_version_id: str = Field(index=True)
+    fiscal_year: str = Field(index=True)
+    credit_date: date
+    payment_date: date | None = Field(default=None)
+    trigger_event_date: date = Field(index=True)
+    regime_code: str
+    section_code: str
+    traces_payment_code: str | None = Field(default=None)
+    return_form: str = Field(default="26Q")
+    deductee_type: str = Field(default="company_firm")  # individual_huf | company_firm | non_resident
+    pan_available: bool = Field(default=True)
+    lower_deduction_cert_id: str | None = Field(default=None)
+    gross_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    cumulative_fy_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    tds_rate_bps: int = Field(default=0)
+    tds_amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    status: str = Field(default="computed", index=True)
+    idempotency_key: str = Field(index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class CompliancePeriod(SQLModel, table=True):
+    __tablename__ = "compliance_periods"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_comp_per_org_id"),
+        UniqueConstraint("org_id", "tax_domain", "period_code", name="uq_comp_per_org_dom_code"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    period_code: str = Field(index=True)
+    tax_domain: str = Field(index=True)
+    fiscal_year: str
+    start_date: date
+    end_date: date
+    status: str = Field(default="open", index=True)
+
+
+class TaxReconciliationRecord(SQLModel, table=True):
+    __tablename__ = "tax_reconciliation_records"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "compliance_period_id"],
+            ["compliance_periods.org_id", "compliance_periods.id"],
+            name="fk_tax_recon_org_per",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    compliance_period_id: str | None = Field(default=None, index=True)
+    source_type: str = Field(default="gstr2b_csv")
+    supplier_gstin: str = Field(default="")
+    invoice_number: str = Field(default="")
+    invoice_date: date | None = Field(default=None)
+    taxable_value_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    igst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    cgst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    sgst_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    cess_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    matched_invoice_id: str | None = Field(default=None, index=True)
+    match_status: str = Field(default="missing_in_books", index=True)
+    discrepancy_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    raw_payload_json: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    imported_at: datetime = Field(default_factory=utc_now)

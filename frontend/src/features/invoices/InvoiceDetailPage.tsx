@@ -11,6 +11,11 @@ export function InvoiceDetailPage() {
     queryFn: ({ signal }) => api.getInvoice(id, signal),
     enabled: Boolean(id),
   });
+  const { data: taxData } = useQuery({
+    queryKey: ["tax", "calculations", "invoice", id],
+    queryFn: ({ signal }) => api.listTaxCalculations({ invoice_id: id }, signal),
+    enabled: Boolean(id),
+  });
 
   if (isLoading || !data) {
     return <div className="h-48 animate-pulse rounded-lg bg-[#F1F5F9]" />;
@@ -74,6 +79,53 @@ export function InvoiceDetailPage() {
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="rounded-lg border border-[#E2E8F0] bg-white p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[14px] font-semibold text-[#0F172A]">
+            GST &amp; TDS Tax Calculations ({taxData?.items.length ?? 0})
+          </h2>
+          <div className="flex items-center gap-2 text-xs">
+            <Link to="/tax/gst" className="font-medium text-[#0F766E] hover:underline">
+              Compute GST
+            </Link>
+            <span className="text-[#CBD5E1]">|</span>
+            <Link to="/tax/tds" className="font-medium text-[#0F766E] hover:underline">
+              Compute TDS
+            </Link>
+          </div>
+        </div>
+        {(taxData?.items.length ?? 0) === 0 ? (
+          <p className="text-xs text-[#64748B]">
+            No GST or TDS computations recorded for this invoice yet.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {taxData?.items.map((tc) => (
+              <div
+                key={String(tc.id)}
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] px-3 py-2 text-xs"
+              >
+                <div>
+                  <span className="font-semibold uppercase text-[#0F172A]">
+                    {String(tc.tax_domain)}
+                  </span>{" "}
+                  · <span className="text-[#475569]">{String(tc.statutory_ref)}</span>
+                  <div className="text-[11px] text-[#64748B]">{String(tc.explanation)}</div>
+                </div>
+                <div className="text-right font-mono tabular-nums">
+                  <div className="font-semibold text-[#0F766E]">
+                    Tax: {formatINR(Number(tc.tax_amount_paise ?? 0))}
+                  </div>
+                  <div className="text-[11px] text-[#64748B]">
+                    Diff vs Vendor: {formatINR(Number(tc.difference_paise ?? 0))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
