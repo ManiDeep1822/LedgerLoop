@@ -81,8 +81,12 @@ test('Groq receives a bounded request, reports numeric quota, and rejects unrela
   });
   const memory = { mode: 'hindsight', async recall() { return [trial]; } };
   assert.equal((await brief(memory, setup, 'off')).generation, 'template');
+  const waiting = await brief(memory, setup, 'on', () => 'TS-newer');
+  assert.equal(waiting.status, 'awaiting-recall');
+  assert.equal(waiting.draft, '');
+  assert.deepEqual(waiting.evidence.exact, [trial]);
   assert.equal(fetch.mock.callCount(), 0);
-  const result = await brief(memory, setup, 'on');
+  const result = await brief(memory, setup, 'on', () => trial.id);
   assert.equal(result.generation, 'groq');
   assert.deepEqual(result.quota, { remainingRequestsPerDay: '42', remainingTokensPerMinute: '7000' });
   citation = 'TS-unrelated';

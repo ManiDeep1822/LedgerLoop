@@ -37,7 +37,7 @@ Private mode starts with a blank workspace. Hindsight receives the trial records
 
 ### Product walkthrough
 
-Sign in to a private shop. Pick a recent setup or enter the line, format, and fixture. Generate a handover and open the cited evidence. Record a verified outcome, then sign out. Sign in from a fresh browser session, select the recent setup, and show the newly saved outcome in the handover. For the hackathon walkthrough, use a dedicated synthetic shop configured in private mode.
+Sign in to a private shop. Pick a recent setup or enter the line, format, and fixture. Generate a handover and open the cited evidence. Record a verified outcome, then sign out. Sign in from a fresh browser session, select the recent setup, and show the newly saved outcome in the handover. If Hindsight has yet to recall the latest confirmed save, ToolSwap withholds the draft and offers a retry. For the hackathon walkthrough, use a dedicated synthetic shop configured in private mode.
 
 ## Optional fixture comparison
 

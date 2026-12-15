@@ -56,7 +56,9 @@ test('private workspaces deny anonymous and cross-shop requests, preserve retry,
   assert.equal((await request('/api/trials/TS-proof', 'PUT', { ...trial, result: 'pass' })).status, 409);
   assert.equal(retains, 1);
   assert.deepEqual((await (await request('/api/setups')).json()).setups, [setup]);
-  assert.equal((await request('/api/briefs', 'POST', { ...setup, memory: 'on' })).status, 200);
+  const waiting = await request('/api/briefs', 'POST', { ...setup, memory: 'on' });
+  assert.equal(waiting.status, 200);
+  assert.equal((await waiting.json()).status, 'awaiting-recall');
   const limited = await request('/api/briefs', 'POST', { ...setup, memory: 'on' });
   assert.equal(limited.status, 429);
   assert.ok(Number(limited.headers.get('retry-after')) > 0);

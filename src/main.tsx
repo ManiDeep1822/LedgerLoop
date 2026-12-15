@@ -139,17 +139,18 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
       <section className={session.private ? 'compare single' : 'compare'} aria-label="Handover" aria-busy={busy === 'compare'}>
         {!session.private && <article className="panel draft"><h2>Memory off</h2><p>{baseline?.draft || 'Run a comparison to see the handover without trial history.'}</p></article>}
         <article className="panel draft with-memory"><h2>{session.private ? 'Handover draft' : 'Memory on'}</h2>
-          {memory?.status !== 'unavailable' && memory?.status !== 'partial' && <p>{memory?.draft || 'Matching trial history and the drafted handover appear here.'}</p>}
+          {memory?.generation !== 'skipped' && <p>{memory?.draft || 'Matching trial history and the drafted handover appear here.'}</p>}
           {memory?.generation === 'groq' && memory.evidence.exact.length > 0 && <small>Verified record. {memory.verifiedSummary}</small>}
           {memory?.status === 'unavailable' && <p role="status" className="problem">Trial history could not be checked. Retry the comparison.</p>}
           {memory?.status === 'partial' && <p role="status" className="problem">Some source records could not be loaded. Retry before relying on this handover.</p>}
+          {memory?.status === 'awaiting-recall' && <p role="status" className="problem">The latest saved trial has not appeared in recall. Retry before using this handover.</p>}
           {memory?.generation === 'fallback' && <small>Model unavailable. Showing the evidence summary.</small>}
           {memory?.generation === 'rate-limited' && <small>Groq usage limit reached. Showing the evidence summary.</small>}
         </article>
       </section>
       <div className="bottom">
         <section className="panel"><h2>Trial evidence</h2>
-          {memory?.evidence.exact.length ? memory.evidence.exact.map(trial => <Evidence key={trial.id} trial={trial}/>) : <p>{memory?.status === 'unavailable' || memory?.status === 'partial' ? 'Matching trial evidence is unavailable.' : memory ? 'No verified trial for this exact setup.' : 'Run a comparison to retrieve evidence.'}</p>}
+          {memory?.evidence.exact.length ? memory.evidence.exact.map(trial => <Evidence key={trial.id} trial={trial}/>) : <p>{memory?.generation === 'skipped' ? 'Matching trial evidence is unavailable.' : memory ? 'No verified trial for this exact setup.' : 'Run a comparison to retrieve evidence.'}</p>}
           {!!memory?.evidence.related.length && <><h3>Related setups</h3>{memory.evidence.related.map(trial => <Evidence key={trial.id} trial={trial} related/>)}</>}
         </section>
         <form className="panel outcome" onSubmit={save}><h2>Record a verified trial</h2><p>Save a supervisor’s observation for the next shift.</p>

@@ -78,7 +78,7 @@ async function generate(setup, exact, fallback) {
   }
 }
 
-export async function brief(memory, setup, mode) {
+export async function brief(memory, setup, mode, latestSavedId = () => undefined) {
   if (mode === 'off') {
     return { draft: baseline, generation: 'template', status: 'off',
       evidence: { exact: [], related: [] }, verifiedSummary: baseline };
@@ -94,11 +94,12 @@ export async function brief(memory, setup, mode) {
       status = 'unavailable';
     }
   }
-  if (status === 'unavailable') {
+  if (status === 'unavailable' || status === 'partial') {
     return { draft: '', generation: 'skipped', status, evidence, verifiedSummary: '' };
   }
-  if (status === 'partial') {
-    return { draft: '', generation: 'skipped', status, evidence, verifiedSummary: '' };
+  const expected = latestSavedId();
+  if (expected && !evidence.exact.some(trial => trial.id === expected)) {
+    return { draft: '', generation: 'skipped', status: 'awaiting-recall', evidence, verifiedSummary: '' };
   }
   const verifiedSummary = evidenceSummary(evidence.exact);
   return { ...await generate(setup, evidence.exact, verifiedSummary), status, evidence, verifiedSummary };

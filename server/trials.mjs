@@ -15,6 +15,13 @@ export function trialLedger(file = '.data/private-trials.sqlite') {
   const insert = db.prepare('INSERT OR IGNORE INTO trials (shop, id, body) VALUES (?, ?, ?)');
   const read = db.prepare('SELECT body, saved FROM trials WHERE shop = ? AND id = ?');
   const mark = db.prepare('UPDATE trials SET saved = 1 WHERE shop = ? AND id = ?');
+  const latest = db.prepare(`
+    SELECT id FROM trials WHERE shop = ? AND saved = 1
+      AND json_extract(body, '$.line') = ?
+      AND json_extract(body, '$.format') = ?
+      AND json_extract(body, '$.fixture') = ?
+    ORDER BY julianday(json_extract(body, '$.date')) DESC, id DESC LIMIT 1
+  `);
   const recent = db.prepare(`
     SELECT json_extract(body, '$.line') AS line,
            json_extract(body, '$.format') AS format,
@@ -26,6 +33,7 @@ export function trialLedger(file = '.data/private-trials.sqlite') {
   return {
     close: () => db.close(),
     setups: shop => recent.all(shop).map(record => ({ shop, ...record })),
+    latestId: setup => latest.get(setup.shop, setup.line, setup.format, setup.fixture)?.id,
     async save(trial, memory) {
       const { shop, id } = trial;
       const body = JSON.stringify(trial);

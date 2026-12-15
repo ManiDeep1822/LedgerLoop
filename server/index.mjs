@@ -32,7 +32,7 @@ export function createApp(memory = configuredMemory(), access = privateAccess(),
       return res.status(403).json({ error: 'This shop is outside your workspace.' });
     }
     if (budget && mode === 'on' && !budget('handover', res)) return;
-    res.json(await brief(memory, setup, mode));
+    res.json(await brief(memory, setup, mode, () => ledger?.latestId(setup)));
   });
   app.put('/api/trials/:id', async (req, res) => {
     const parsed = outcomeSchema.safeParse(req.body);
