@@ -12,7 +12,7 @@ interface NewCaseDialogProps {
 
 export function NewCaseDialog({ vendors, onCreated }: NewCaseDialogProps) {
   const [open, setOpen] = useState(false);
-  const [vendorId, setVendorId] = useState(vendors[0]?.id ?? "VND-001");
+  const [vendorId, setVendorId] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [poId, setPoId] = useState("");
   const [qty, setQty] = useState("100");

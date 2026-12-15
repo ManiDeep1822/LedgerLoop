@@ -1,16 +1,20 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   Database,
   FileSpreadsheet,
   FlaskConical,
   LayoutGrid,
+  LogOut,
   Menu,
+  Shield,
+  Users,
   X,
 } from "lucide-react";
 import { api } from "@/services/api";
+import { useAuth } from "@/app/AuthContext";
 import { cn } from "@/lib/format";
 
 const NAV_ITEMS = [
@@ -20,13 +24,19 @@ const NAV_ITEMS = [
   { to: "/activity", label: "Activity", icon: Activity },
 ];
 
-const EVAL_ITEMS = [
-  { to: "/learning-lab", label: "Learning Lab", icon: FlaskConical },
+const EVAL_ITEMS = [{ to: "/learning-lab", label: "Learning Lab", icon: FlaskConical }];
+
+const SETTINGS_ITEMS = [
+  { to: "/settings/team", label: "Team & Roles", icon: Users },
+  { to: "/settings/security", label: "Security & MFA", icon: Shield },
 ];
 
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { auth, clearAuth } = useAuth();
 
   const { data: statusData } = useQuery({
     queryKey: ["system-status"],
@@ -43,15 +53,39 @@ export function AppShell() {
     if (location.pathname.startsWith("/memory")) return "Workspace / Memory Explorer";
     if (location.pathname.startsWith("/activity")) return "Workspace / Learning Activity";
     if (location.pathname.startsWith("/learning-lab")) return "Evaluation / Learning Lab";
+    if (location.pathname.startsWith("/settings/team")) return "Settings / Team & Roles";
+    if (location.pathname.startsWith("/settings/security")) return "Settings / Security & MFA";
     return "Workspace";
   })();
 
   const memoryState = statusData?.memory?.status ?? "checking";
   const modelState = statusData?.model?.status ?? "checking";
 
+  const handleSwitchOrg = async (orgId: string) => {
+    await api.switchOrg(orgId);
+    await queryClient.invalidateQueries();
+    navigate("/exceptions");
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } finally {
+      clearAuth();
+      navigate("/login", { replace: true });
+    }
+  };
+
+  const initials = (auth?.user.full_name ?? "LL")
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between border-r border-[#E2E8F0] bg-white">
-      <div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex h-14 items-center gap-2.5 border-b border-[#E2E8F0] px-4">
           <svg
             width="22"
@@ -76,11 +110,28 @@ export function AppShell() {
               strokeWidth="2"
             />
           </svg>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="text-sm font-semibold tracking-tight text-[#0F172A]">
               LedgerLoop
             </div>
-            <div className="truncate text-[11px] text-[#64748B]">Acme Distribution</div>
+            {(auth?.memberships.length ?? 0) > 1 ? (
+              <select
+                aria-label="Switch organization"
+                value={auth?.active_organization.id ?? ""}
+                onChange={(e) => handleSwitchOrg(e.target.value)}
+                className="mt-0.5 w-full truncate rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1 py-0.5 text-[11px] text-[#475569]"
+              >
+                {auth?.memberships.map((m) => (
+                  <option key={m.org_id} value={m.org_id}>
+                    {m.org_name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="truncate text-[11px] text-[#64748B]">
+                {auth?.active_organization.name ?? "Workspace"}
+              </div>
+            )}
           </div>
         </div>
 
@@ -131,6 +182,31 @@ export function AppShell() {
               </NavLink>
             );
           })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Settings
+          </div>
+          {SETTINGS_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
         </nav>
       </div>
 
@@ -159,14 +235,30 @@ export function AppShell() {
             </span>
           </div>
         </div>
-        <div className="mt-2.5 flex items-center gap-2 px-1">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F766E] text-[11px] font-semibold text-white">
-            PN
-          </span>
-          <div className="min-w-0">
-            <div className="truncate font-medium text-[#0F172A]">Priya Nair</div>
-            <div className="truncate text-[11px] text-[#64748B]">Demo reviewer</div>
+
+        <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-[11px] font-semibold text-white">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <div className="truncate font-medium text-[#0F172A]">
+                {auth?.user.full_name ?? "User"}
+              </div>
+              <div className="truncate text-[11px] text-[#64748B]">
+                {auth?.active_organization.role ?? "Member"}
+              </div>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sign out"
+            aria-label="Sign out"
+            className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     </div>
@@ -174,10 +266,8 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen bg-[#F8FAFC] text-[#0F172A] lg:h-screen lg:overflow-hidden">
-      {/* Desktop sidebar (232px) */}
       <aside className="hidden w-[232px] shrink-0 lg:block">{sidebarContent}</aside>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
@@ -190,7 +280,6 @@ export function AppShell() {
       )}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* 56px Top bar */}
         <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-white px-4 lg:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -208,7 +297,7 @@ export function AppShell() {
 
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-[#64748B] sm:inline-block">
-              Synthetic Demo
+              {auth?.active_organization.role ?? "Workspace"}
             </span>
             <span
               className={cn(

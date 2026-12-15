@@ -15,11 +15,17 @@ def _configure_sqlite_pragmas(dbapi_connection, _connection_record) -> None:
 
 def create_db_engine(database_url: str | None = None) -> Engine:
     url = database_url or get_settings().database_url
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    engine = create_engine(url, echo=False, connect_args=connect_args)
     if url.startswith("sqlite"):
+        engine = create_engine(url, echo=False, connect_args={"check_same_thread": False})
         event.listen(engine, "connect", _configure_sqlite_pragmas)
-    return engine
+        return engine
+    return create_engine(
+        url,
+        echo=False,
+        pool_pre_ping=True,
+        pool_size=10,
+        max_overflow=20,
+    )
 
 
 engine = create_db_engine()

@@ -8,5 +8,8 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:5173",
     headless: true,
     channel: "msedge",
+    launchOptions: {
+      args: ["--disable-gpu"],
+    },
   },
 });

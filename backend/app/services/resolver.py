@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from sqlmodel import Session, select
 
 from app.core.errors import AppError
+from app.core.tenant import set_tenant_context
 from app.integrations.groq_client import GroqAdapter
 from app.integrations.hindsight import HindsightAdapter
 from app.models.entities import (
@@ -85,14 +86,18 @@ def generate_case_proposal(
     bank_id: str,
     hindsight: HindsightAdapter,
     groq: GroqAdapter,
+    org_id: str = "org-demo-acme",
     reviewer_id: str = "REV-PN",
+    reviewer_limit_paise: int | None = None,
     persist: bool = True,
 ) -> Proposal:
     """Run deterministic matcher, optional Hindsight recall, Groq LLM, and policy gate."""
     if memory_mode not in {"on", "off"}:
         raise AppError(422, "INVALID_MEMORY_MODE", "memory_mode must be 'on' or 'off'.")
 
-    case = session.get(ExceptionCase, case_id)
+    case = session.exec(
+        select(ExceptionCase).where(ExceptionCase.id == case_id, ExceptionCase.org_id == org_id)
+    ).first()
     if case is None:
         raise AppError(404, "CASE_NOT_FOUND", f"Exception case {case_id} not found.")
 
@@ -103,10 +108,24 @@ def generate_case_proposal(
             "This case changed. Refresh and review again.",
         )
 
-    invoice = session.get(Invoice, case.invoice_id)
-    vendor = session.get(Vendor, case.vendor_id)
-    policy = session.exec(select(Policy).where(Policy.is_current)).first()
+    invoice = session.exec(
+        select(Invoice).where(Invoice.id == case.invoice_id, Invoice.org_id == org_id)
+    ).first()
+    vendor = session.exec(
+        select(Vendor).where(Vendor.id == case.vendor_id, Vendor.org_id == org_id)
+    ).first()
+    policy = session.exec(
+        select(Policy).where(Policy.is_current, Policy.org_id == org_id)
+    ).first()
     reviewer = session.get(Reviewer, reviewer_id)
+    if reviewer is None and reviewer_limit_paise is not None:
+        reviewer = Reviewer(
+            id=reviewer_id,
+            org_id=org_id,
+            name=reviewer_id,
+            role="Reviewer",
+            approval_limit_paise=reviewer_limit_paise,
+        )
     if invoice is None or vendor is None or policy is None:
         raise AppError(500, "MISSING_DOMAIN_RECORDS", "Required case records are incomplete.")
 
@@ -218,6 +237,7 @@ def generate_case_proposal(
 
     proposal = Proposal(
         id=f"PROP-{uuid.uuid4().hex[:10].upper()}",
+        org_id=org_id,
         case_id=case.id,
         model=llm_res.model,
         memory_mode=memory_mode,
@@ -240,6 +260,7 @@ def generate_case_proposal(
         session.add(
             AuditEvent(
                 id=f"AUD-PROP-{uuid.uuid4().hex[:8]}",
+                org_id=org_id,
                 case_id=case.id,
                 event_type="proposal_generated",
                 actor=f"agent:{memory_mode}",
@@ -252,7 +273,9 @@ def generate_case_proposal(
                 },
             )
         )
+        prop_org_id = proposal.org_id
         session.commit()
+        set_tenant_context(session, prop_org_id)
         session.refresh(proposal)
 
     return proposal

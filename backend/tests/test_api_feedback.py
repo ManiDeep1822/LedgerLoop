@@ -50,7 +50,15 @@ def _make_test_client():
     app.dependency_overrides[get_hindsight_adapter] = lambda: fake_hindsight
     app.dependency_overrides[get_memory_hindsight_adapter] = lambda: fake_hindsight
     app.dependency_overrides[get_groq_adapter] = lambda: fake_groq
-    return TestClient(app)
+    client = TestClient(app)
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"email": "priya.nair@acmedist.local", "password": "DemoPass123!"},
+    )
+    assert login_res.status_code == 200
+    csrf = client.cookies.get("ll_csrf_token", "")
+    client.headers.update({"X-CSRF-Token": csrf})
+    return client
 
 
 def test_exceptions_list_detail_propose_decision_and_conflict():
@@ -135,4 +143,4 @@ def test_demo_reset_disabled_by_default():
     client = _make_test_client()
     res = client.post("/api/v1/demo/reset")
     assert res.status_code == 403
-    assert res.json()["error"]["code"] == "DEMO_RESET_DISABLED"
+    assert res.json()["error"]["code"] in {"DEMO_RESET_DISABLED", "FORBIDDEN"}

@@ -9,6 +9,33 @@ function mockFetch() {
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes("/auth/me")) {
+        return {
+          ok: true,
+          json: async () => ({
+            user: {
+              id: "USR-DEMO-PN",
+              email: "priya.nair@acmedist.local",
+              full_name: "Priya Nair",
+              mfa_enabled: false,
+              mfa_verified: true,
+            },
+            active_organization: {
+              id: "org-demo-acme",
+              name: "Acme Distribution (Demo)",
+              role: "AP_LEAD",
+              approval_limit_paise: 25000000,
+            },
+            memberships: [
+              {
+                org_id: "org-demo-acme",
+                org_name: "Acme Distribution (Demo)",
+                role: "AP_LEAD",
+              },
+            ],
+          }),
+        };
+      }
       if (url.includes("/system/status")) {
         return {
           ok: true,
@@ -114,8 +141,8 @@ describe("LedgerLoop SaaS workspace", () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getAllByText("LedgerLoop").length).toBeGreaterThan(0);
     await waitFor(() => {
+      expect(screen.getAllByText("LedgerLoop").length).toBeGreaterThan(0);
       expect(screen.getByText("EXC-201")).toBeInTheDocument();
       expect(screen.getAllByText("Sri Sai Traders").length).toBeGreaterThan(0);
     });

@@ -3,8 +3,34 @@ from datetime import UTC, datetime
 
 from sqlmodel import Session, select
 
+from app.core.tenant import set_tenant_context
 from app.integrations.hindsight import HindsightAdapter
-from app.models.entities import AuditEvent, Decision, ExceptionCase, MemoryOperation, Vendor
+from app.models.entities import (
+    AuditEvent,
+    Decision,
+    ExceptionCase,
+    MemoryBankMapping,
+    MemoryOperation,
+    Vendor,
+)
+
+
+def get_tenant_bank_id(session: Session, org_id: str) -> str:
+    """Server-derived per-tenant Hindsight bank ID; never shared across orgs."""
+    mapping = session.exec(
+        select(MemoryBankMapping).where(MemoryBankMapping.org_id == org_id)
+    ).first()
+    if mapping is not None:
+        return mapping.bank_id
+    bank_id = f"ledgerloop-prod-{org_id.lower()}"
+    mapping = MemoryBankMapping(
+        id=f"mbm-{uuid.uuid4().hex[:10]}",
+        org_id=org_id,
+        bank_id=bank_id,
+    )
+    session.add(mapping)
+    session.commit()
+    return bank_id
 
 
 def _build_retention_document(
@@ -43,10 +69,11 @@ def process_single_operation(
     adapter: HindsightAdapter,
     op: MemoryOperation,
 ) -> MemoryOperation:
-    """Process or poll a single transactional outbox MemoryOperation."""
+    """Process or poll a single transactional outbox MemoryOperation with tenant context."""
     if op.status == "synchronized":
         return op
 
+    set_tenant_context(session, op.org_id)
     now = datetime.now(UTC)
     if op.status == "processing" and op.provider_operation_id:
         poll = adapter.operation_status(
@@ -59,14 +86,17 @@ def process_single_operation(
             session.add(
                 AuditEvent(
                     id=f"AUD-SYNC-{uuid.uuid4().hex[:8]}",
+                    org_id=op.org_id,
                     case_id=op.case_id,
                     event_type="memory_synchronized",
                     actor="outbox_worker",
                     payload_json={"operation_id": op.id, "bank_id": op.bank_id},
                 )
             )
+        op_org_id = op.org_id
         session.add(op)
         session.commit()
+        set_tenant_context(session, op_org_id)
         session.refresh(op)
         return op
 
@@ -108,6 +138,7 @@ def process_single_operation(
     session.add(
         AuditEvent(
             id=f"AUD-MEM-{uuid.uuid4().hex[:8]}",
+            org_id=op.org_id,
             case_id=op.case_id,
             event_type=event_type,
             actor="outbox_worker",
@@ -119,7 +150,9 @@ def process_single_operation(
         )
     )
     session.add(op)
+    op_org_id = op.org_id
     session.commit()
+    set_tenant_context(session, op_org_id)
     session.refresh(op)
     return op
 
@@ -149,7 +182,9 @@ def retry_memory_operation(
         return op
     op.status = "pending"
     op.last_error = None
+    op_org_id = op.org_id
     session.add(op)
     session.commit()
+    set_tenant_context(session, op_org_id)
     session.refresh(op)
     return process_single_operation(session, adapter, op)

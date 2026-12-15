@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from sqlmodel import Session, select
 
 from app.core.config import Settings
+from app.core.tenant import set_tenant_context
 from app.integrations.groq_client import GroqAdapter
 from app.integrations.hindsight import HindsightAdapter
 from app.models.entities import (
@@ -33,6 +34,7 @@ def run_fair_evaluation(
     settings: Settings,
     hindsight: HindsightAdapter,
     groq: GroqAdapter,
+    org_id: str = "org-demo-acme",
     seed: int = 42,
     max_cases: int = 24,
 ) -> EvaluationRun:
@@ -46,6 +48,7 @@ def run_fair_evaluation(
 
     run = EvaluationRun(
         id=run_id,
+        org_id=org_id,
         seed=seed,
         dataset_version="acme-ap-synth-v1",
         model=settings.groq_model,
@@ -60,12 +63,14 @@ def run_fair_evaluation(
 
     hindsight.bootstrap_bank(bank_id, name=f"LedgerLoop Eval {run_id}")
 
-    policy = session.exec(select(Policy).where(Policy.is_current)).first()
+    policy = session.exec(
+        select(Policy).where(Policy.is_current, Policy.org_id == org_id)
+    ).first()
     policy_version = policy.version if policy else "POL-2026-Q4"
 
     cases = session.exec(
         select(ExceptionCase)
-        .where(~ExceptionCase.is_historical_seed)
+        .where(ExceptionCase.org_id == org_id, ~ExceptionCase.is_historical_seed)
         .order_by(ExceptionCase.id)
         .limit(max_cases)
     ).all()
@@ -111,6 +116,7 @@ def run_fair_evaluation(
                 bank_id=bank_id,
                 hindsight=hindsight,
                 groq=groq,
+                org_id=org_id,
                 reviewer_id="REV-AM",
                 persist=False,
             )
@@ -122,6 +128,7 @@ def run_fair_evaluation(
                 bank_id=bank_id,
                 hindsight=hindsight,
                 groq=groq,
+                org_id=org_id,
                 reviewer_id="REV-AM",
                 persist=False,
             )
@@ -143,6 +150,7 @@ def run_fair_evaluation(
 
             res = EvaluationResult(
                 id=f"EVR-{uuid.uuid4().hex[:8].upper()}",
+                org_id=org_id,
                 run_id=run_id,
                 round_num=round_num,
                 case_id=case.id,
@@ -240,7 +248,9 @@ def run_fair_evaluation(
         "avg_latency_ms": avg_latency,
         "round_metrics": round_metrics,
     }
+    run_org_id = run.org_id
     session.add(run)
     session.commit()
+    set_tenant_context(session, run_org_id)
     session.refresh(run)
     return run

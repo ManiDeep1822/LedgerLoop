@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, select
 
+from app.core.security import hash_password
 from app.models.entities import (
     AuditEvent,
     Decision,
@@ -11,10 +12,14 @@ from app.models.entities import (
     GRNItem,
     Invoice,
     InvoiceItem,
+    MemoryBankMapping,
+    Organization,
+    OrganizationMembership,
     POItem,
     Policy,
     PurchaseOrder,
     Reviewer,
+    User,
     Vendor,
 )
 from app.services.matcher import match_invoice_three_way, normalize_invoice_number
@@ -29,6 +34,48 @@ def seed_demo_data(session: Session, seed: int = 42) -> dict[str, int]:
         return {"seeded": 0}
 
     rng = random.Random(seed)
+    org_id = "org-demo-acme"
+    if session.get(Organization, org_id) is None:
+        session.add(
+            Organization(
+                id=org_id,
+                name="Acme Distribution (Demo)",
+                slug="acme-distribution-demo",
+                status="active",
+                created_at=FIXED_BASE_NOW,
+            )
+        )
+        demo_user = User(
+            id="USR-DEMO-PN",
+            email="priya.nair@acmedist.local",
+            full_name="Priya Nair",
+            password_hash=hash_password("DemoPass123!"),
+            email_verified_at=FIXED_BASE_NOW,
+            is_active=True,
+            created_at=FIXED_BASE_NOW,
+        )
+        session.add(demo_user)
+        session.flush()
+        session.add(
+            OrganizationMembership(
+                id="MEM-DEMO-PN",
+                org_id=org_id,
+                user_id=demo_user.id,
+                role="AP_LEAD",
+                approval_limit_paise=25000000,
+                status="active",
+                created_at=FIXED_BASE_NOW,
+            )
+        )
+        session.add(
+            MemoryBankMapping(
+                id="MBM-DEMO-ACME",
+                org_id=org_id,
+                bank_id="ledgerloop-demo",
+                created_at=FIXED_BASE_NOW,
+            )
+        )
+        session.flush()
 
     # 1. Policies (1 superseded + 1 current)
     old_policy = Policy(
