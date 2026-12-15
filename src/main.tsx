@@ -115,17 +115,20 @@ function App() {
       </form>
       {error && <p role="alert" className="feedback problem">{error}</p>}
       {notice && <p role="status" className="feedback">{notice}</p>}
-      <section className="compare" aria-label="Handover comparison">
+      <div role="status" className="visually-hidden">
+        {busy === 'compare' ? 'Comparing handovers.' : baseline && memory ? 'Handover comparison ready.' : ''}
+      </div>
+      <section className="compare" aria-label="Handover comparison" aria-busy={busy === 'compare'}>
         <article className="panel draft"><h2>Memory off</h2><p>{baseline?.draft || 'Run a comparison to see the handover without trial history.'}</p></article>
         <article className="panel draft with-memory"><h2>Memory on</h2><p>{memory?.draft || 'Matching trial history and the drafted handover appear here.'}</p>
           {memory?.generation === 'groq' && memory.evidence.exact.length > 0 && <small>Verified record. {memory.verifiedSummary}</small>}
-          {memory?.status === 'unavailable' && <p role="status" className="problem">Memory is unavailable. Retry the comparison.</p>}
+          {memory?.status === 'unavailable' && <p role="status" className="problem">Trial history could not be checked. Retry the comparison.</p>}
           {memory?.generation === 'fallback' && <small>Model unavailable. Showing the evidence summary.</small>}
         </article>
       </section>
       <div className="bottom">
         <section className="panel"><h2>Trial evidence</h2>
-          {memory?.evidence.exact.length ? memory.evidence.exact.map(trial => <Evidence key={trial.id} trial={trial}/>) : <p>{memory ? 'No verified trial for this exact setup.' : 'Run a comparison to retrieve evidence.'}</p>}
+          {memory?.evidence.exact.length ? memory.evidence.exact.map(trial => <Evidence key={trial.id} trial={trial}/>) : <p>{memory?.status === 'unavailable' ? 'Trial evidence is unavailable.' : memory ? 'No verified trial for this exact setup.' : 'Run a comparison to retrieve evidence.'}</p>}
           {!!memory?.evidence.related.length && <><h3>Related setups</h3>{memory.evidence.related.map(trial => <Evidence key={trial.id} trial={trial} related/>)}</>}
         </section>
         <form className="panel outcome" onSubmit={save}><h2>Record a verified trial</h2><p>Save a supervisor’s observation for the next shift.</p>
