@@ -40,31 +40,9 @@ jobs:
       - uses: astral-sh/setup-uv@v4
       - run: uv sync
       - run: uv run ruff check .
-      - name: Initialize PostgreSQL roles and run Alembic migrations
-        run: |
-          uv run python -c "
-          import psycopg
-          with psycopg.connect('postgresql://postgres:postgres_ci_password@127.0.0.1:5432/ledgerloop_erp', autocommit=True) as conn:
-              conn.execute(\"\"\"
-                DO \$\$ BEGIN
-                  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'ledgerloop_migrator') THEN
-                    CREATE ROLE ledgerloop_migrator LOGIN PASSWORD 'migrator_dev_password' SUPERUSER;
-                  END IF;
-                  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'ledgerloop_app') THEN
-                    CREATE ROLE ledgerloop_app LOGIN PASSWORD 'app_dev_password' NOSUPERUSER NOBYPASSRLS;
-                  END IF;
-                END \$\$;
-                GRANT ALL PRIVILEGES ON DATABASE ledgerloop_erp TO ledgerloop_migrator;
-                GRANT USAGE, CREATE ON SCHEMA public TO ledgerloop_migrator;
-                GRANT USAGE ON SCHEMA public TO ledgerloop_app;
-              \"\"\")
-          "
-          DATABASE_URL="postgresql+psycopg://ledgerloop_migrator:migrator_dev_password@127.0.0.1:5432/ledgerloop_erp" uv run alembic upgrade head
       - run: uv run pytest tests/test_domain.py tests/test_health.py tests/test_resolver.py tests/test_memory.py tests/test_evaluation.py tests/test_phase9_audit.py tests/test_api_feedback.py tests/test_erp_c_accounting.py tests/test_erp_h_hardening.py
         env:
           APP_ENV: test
-          POSTGRES_APP_URL: postgresql+psycopg://ledgerloop_app:app_dev_password@127.0.0.1:5432/ledgerloop_erp
-          POSTGRES_MIGRATOR_URL: postgresql+psycopg://ledgerloop_migrator:migrator_dev_password@127.0.0.1:5432/ledgerloop_erp
 
   frontend:
     runs-on: ubuntu-latest
