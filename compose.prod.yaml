@@ -10,7 +10,7 @@ services:
       - ledgerloop_pgdata_prod:/var/lib/postgresql/data
       - ./backend/db/init:/docker-entrypoint-initdb.d:ro
     networks:
-      - ledgerloop_prod_net
+      - ledgerloop_internal_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ledgerloop_erp}"]
       interval: 10s
@@ -31,7 +31,7 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - ledgerloop_prod_net
+      - ledgerloop_internal_net
     restart: "no"
 
   minio:
@@ -44,7 +44,7 @@ services:
     volumes:
       - ledgerloop_minio_prod:/data
     networks:
-      - ledgerloop_prod_net
+      - ledgerloop_internal_net
     security_opt:
       - no-new-privileges:true
 
@@ -54,7 +54,7 @@ services:
     volumes:
       - ledgerloop_clamav_prod:/var/lib/clamav
     networks:
-      - ledgerloop_prod_net
+      - ledgerloop_internal_net
     healthcheck:
       test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
       interval: 30s
@@ -100,7 +100,8 @@ services:
       minio:
         condition: service_started
     networks:
-      - ledgerloop_prod_net
+      - ledgerloop_internal_net
+      - ledgerloop_edge_net
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live')"]
       interval: 15s
@@ -137,7 +138,7 @@ services:
       db-migrate:
         condition: service_completed_successfully
     networks:
-      - ledgerloop_prod_net
+      - ledgerloop_internal_net
     security_opt:
       - no-new-privileges:true
 
@@ -156,12 +157,15 @@ services:
       backend:
         condition: service_healthy
     networks:
-      - ledgerloop_prod_net
+      - ledgerloop_edge_net
     security_opt:
       - no-new-privileges:true
 
 networks:
-  ledgerloop_prod_net:
+  ledgerloop_internal_net:
+    driver: bridge
+    internal: true
+  ledgerloop_edge_net:
     driver: bridge
     internal: false
 

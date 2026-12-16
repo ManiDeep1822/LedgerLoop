@@ -1,11 +1,11 @@
 # LedgerLoop
 
 **Enterprise Financial ERP & Hindsight-Powered AP/AR Decision Platform**  
-*Production ERP Branch (`feat/production-erp`, RC `v2.0.0-erp-rc1`) · Preserved Hackathon MVP (`main` @ `c161629`, tag `v1.0.0-hackathon`)*
+*Production ERP Branch (`feat/production-erp`, RC `v2.0.0-erp-rc2`) · Preserved Hackathon MVP (`main` @ `c161629`, tag `v1.0.0-hackathon`)*
 
 LedgerLoop combines a **PostgreSQL 16 multi-tenant ERP** (Master Data, Document OCR/ClamAV Pipeline, Double-Entry Accounting, Versioned Indian GST/TDS, Procure-to-Pay, Accounts Receivable, Bank Reconciliation, Financial Statements) with **Hindsight Cloud** institutional memory and deterministic policy gates.
 
-> See [ERP_H_IMPLEMENTATION_REPORT.md](docs/ERP_H_IMPLEMENTATION_REPORT.md), [PRODUCTION_DEPLOYMENT_GUIDE.md](docs/PRODUCTION_DEPLOYMENT_GUIDE.md), and [SECURITY_AUDIT_REPORT.md](docs/SECURITY_AUDIT_REPORT.md) for production hardening details.
+> See [FINAL_RELEASE_ACCEPTANCE_REPORT.md](docs/FINAL_RELEASE_ACCEPTANCE_REPORT.md), [ERP_H_IMPLEMENTATION_REPORT.md](docs/ERP_H_IMPLEMENTATION_REPORT.md), [PRODUCTION_DEPLOYMENT_GUIDE.md](docs/PRODUCTION_DEPLOYMENT_GUIDE.md), and [SECURITY_AUDIT_REPORT.md](docs/SECURITY_AUDIT_REPORT.md) for release acceptance and hardening details.
 
 ---
 
