@@ -2037,3 +2037,77 @@ class ReconciliationDecision(SQLModel, table=True):
     hindsight_retained: bool = Field(default=False)
     actor_user_id: str = Field(foreign_key="users.id")
     created_at: datetime = Field(default_factory=utc_now)
+
+
+# ---------------------------------------------------------------------------
+# ERP-G: Enterprise Hindsight Intelligence, Anomalies & Assistant Audit
+# ---------------------------------------------------------------------------
+
+
+class MemoryEvent(SQLModel, table=True):
+    __tablename__ = "memory_events"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_mem_ev_org_id"),
+        UniqueConstraint("org_id", "hindsight_document_id", name="uq_mem_ev_org_doc"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    # procurement | invoice_exception | tax | approval | ap | ar | recon
+    module: str = Field(index=True)
+    event_type: str = Field(index=True)
+    source_entity_type: str = Field(index=True)
+    source_entity_id: str = Field(index=True)
+    observed_problem: str
+    verified_decision: str
+    reasoning: str = Field(default="")
+    policy_version: str = Field(default="v1")
+    tax_rule_version: str | None = Field(default=None)
+    hindsight_document_id: str = Field(index=True)
+    hindsight_operation_id: str | None = Field(default=None)
+    retention_status: str = Field(default="pending", index=True)  # pending | synchronized | failed
+    supersession_status: str = Field(default="active", index=True)  # active | superseded
+    superseded_by_id: str | None = Field(default=None)
+    created_by_user_id: str = Field(foreign_key="users.id")
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class AnomalyFinding(SQLModel, table=True):
+    __tablename__ = "anomaly_findings"
+    __table_args__ = (UniqueConstraint("org_id", "id", name="uq_anom_org_id"),)
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    finding_type: str = Field(index=True)
+    severity: str = Field(default="medium", index=True)  # low | medium | high
+    entity_type: str = Field(index=True)
+    entity_id: str = Field(index=True)
+    detection_method: str
+    explanation: str
+    evidence_json: dict[str, Any] = Field(
+        default_factory=dict, sa_column=Column(JSON, nullable=False)
+    )
+    hindsight_context: str = Field(default="")
+    status: str = Field(default="open", index=True)  # open | reviewed | dismissed
+    reviewed_by_user_id: str | None = Field(default=None, foreign_key="users.id")
+    reviewed_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class AssistantQuery(SQLModel, table=True):
+    __tablename__ = "assistant_queries"
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    actor_user_id: str = Field(foreign_key="users.id")
+    question: str
+    answer_markdown: str
+    citations_json: list[dict[str, Any]] = Field(
+        default_factory=list, sa_column=Column(JSON, nullable=False)
+    )
+    hindsight_memory_ids: list[str] = Field(
+        default_factory=list, sa_column=Column(JSON, nullable=False)
+    )
+    model_used: str = Field(default="deterministic")
+    created_at: datetime = Field(default_factory=utc_now)

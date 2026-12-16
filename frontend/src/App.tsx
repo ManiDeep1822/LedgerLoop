@@ -63,6 +63,15 @@ import { BankStatementDetailPage } from "@/pages/BankStatementDetailPage";
 import { ReconciliationPage } from "@/pages/ReconciliationPage";
 import { ReconciliationDetailPage } from "@/pages/ReconciliationDetailPage";
 import { ArReportPage } from "@/pages/ArReportPage";
+import { ExecutiveDashboardPage } from "@/pages/ExecutiveDashboardPage";
+import { ReportsHubPage } from "@/pages/ReportsHubPage";
+import { BalanceSheetPage } from "@/pages/BalanceSheetPage";
+import { ProfitLossPage } from "@/pages/ProfitLossPage";
+import { CashFlowPage } from "@/pages/CashFlowPage";
+import { FinancialRatiosPage } from "@/pages/FinancialRatiosPage";
+import { IntelligenceHubPage } from "@/pages/IntelligenceHubPage";
+import { FinancialAssistantPage } from "@/pages/FinancialAssistantPage";
+import { AnomaliesPage } from "@/pages/AnomaliesPage";
 
 export function App() {
   return (
@@ -133,6 +142,15 @@ export function App() {
           <Route path="/reconciliation" element={<ReconciliationPage />} />
           <Route path="/reconciliation/:id" element={<ReconciliationDetailPage />} />
           <Route path="/reports/accounts-receivable" element={<ArReportPage />} />
+          <Route path="/dashboard" element={<ExecutiveDashboardPage />} />
+          <Route path="/reports" element={<ReportsHubPage />} />
+          <Route path="/reports/balance-sheet" element={<BalanceSheetPage />} />
+          <Route path="/reports/profit-loss" element={<ProfitLossPage />} />
+          <Route path="/reports/cash-flow" element={<CashFlowPage />} />
+          <Route path="/reports/financial-ratios" element={<FinancialRatiosPage />} />
+          <Route path="/intelligence" element={<IntelligenceHubPage />} />
+          <Route path="/intelligence/assistant" element={<FinancialAssistantPage />} />
+          <Route path="/intelligence/anomalies" element={<AnomaliesPage />} />
         </Route>
       </Route>
     </Routes>

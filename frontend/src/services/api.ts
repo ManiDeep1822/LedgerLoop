@@ -884,4 +884,78 @@ export const api = {
     }),
   getReconSummary: (signal?: AbortSignal) =>
     request<Record<string, unknown>>("/reconciliation/summary", { signal }),
+
+  // ERP-G: Financial Reporting, Executive Dashboard & Hindsight Intelligence
+  getExecutiveDashboard: (fromDate?: string, toDate?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (fromDate) qs.set("from_date", fromDate);
+    if (toDate) qs.set("to_date", toDate);
+    return request<Record<string, unknown>>(`/dashboard?${qs.toString()}`, { signal });
+  },
+  getBalanceSheet: (asOf?: string, compareAsOf?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (asOf) qs.set("as_of", asOf);
+    if (compareAsOf) qs.set("compare_as_of", compareAsOf);
+    return request<Record<string, unknown>>(`/reports/balance-sheet?${qs.toString()}`, { signal });
+  },
+  getProfitLoss: (fromDate?: string, toDate?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (fromDate) qs.set("from_date", fromDate);
+    if (toDate) qs.set("to_date", toDate);
+    return request<Record<string, unknown>>(`/reports/profit-loss?${qs.toString()}`, { signal });
+  },
+  getCashFlow: (fromDate?: string, toDate?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (fromDate) qs.set("from_date", fromDate);
+    if (toDate) qs.set("to_date", toDate);
+    return request<Record<string, unknown>>(`/reports/cash-flow?${qs.toString()}`, { signal });
+  },
+  getFinancialRatios: (asOf?: string, fromDate?: string, toDate?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (asOf) qs.set("as_of", asOf);
+    if (fromDate) qs.set("from_date", fromDate);
+    if (toDate) qs.set("to_date", toDate);
+    return request<Record<string, unknown>>(`/reports/financial-ratios?${qs.toString()}`, { signal });
+  },
+  getAccountDrilldown: (accountId: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(
+      `/reports/drilldown?account_id=${encodeURIComponent(accountId)}`,
+      { signal }
+    ),
+
+  listMemoryEvents: (module?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (module) qs.set("module", module);
+    return request<{ items: Array<Record<string, unknown>> }>(`/memory/events?${qs.toString()}`, {
+      signal,
+    });
+  },
+  supersedeMemoryEvent: (id: string, body: { reason: string; replacement_decision?: string }) =>
+    request<Record<string, unknown>>(`/memory/events/${encodeURIComponent(id)}/supersede`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getIntelligenceSummary: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/intelligence/summary", { signal }),
+  getPolicyPrecedence: (policyVersion = "v1", signal?: AbortSignal) =>
+    request<Record<string, unknown>>(
+      `/intelligence/precedence?policy_version=${encodeURIComponent(policyVersion)}`,
+      { signal }
+    ),
+  askFinancialAssistant: (body: { question: string; from_date?: string; to_date?: string }) =>
+    request<Record<string, unknown>>("/intelligence/assistant/ask", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listAssistantHistory: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/intelligence/assistant/history", { signal }),
+  listAnomalies: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/intelligence/anomalies", { signal }),
+  scanAnomalies: () =>
+    request<Record<string, unknown>>("/intelligence/anomalies/scan", { method: "POST" }),
+  reviewAnomaly: (id: string, status: "reviewed" | "dismissed") =>
+    request<Record<string, unknown>>(`/intelligence/anomalies/${encodeURIComponent(id)}/review`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    }),
 };

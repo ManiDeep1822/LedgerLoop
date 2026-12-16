@@ -184,3 +184,30 @@ class GroqAdapter:
             rate_limited=rate_limited,
             timed_out=timed_out,
         )
+
+    def synthesize_financial_answer(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        model: str | None = None,
+    ) -> tuple[str | None, str]:
+        target_model = model or self._settings.groq_model
+        if not self.is_configured and self._client is None:
+            return None, "deterministic"
+        try:
+            client = self._get_client()
+            completion = client.chat.completions.create(
+                model=target_model,
+                temperature=0.1,
+                timeout=self._timeout_seconds,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            )
+            content = (completion.choices[0].message.content or "").strip()
+            return (content or None), target_model
+        except Exception as exc:
+            logger.warning("Groq synthesis failed: %s", redact_secrets(str(exc)))
+            return None, "deterministic"

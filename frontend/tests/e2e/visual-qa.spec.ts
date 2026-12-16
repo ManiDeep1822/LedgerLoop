@@ -499,6 +499,51 @@ test.describe("ERP-A Visual & Functional QA", () => {
     ).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "ar-report-1440x900.png") });
 
+    // ERP-G routes & screenshots
+    await page.goto("/dashboard");
+    await expect(
+      page.getByRole("heading", { name: "Executive Financial Dashboard" })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "executive-dashboard-1440x900.png") });
+
+    await page.goto("/reports");
+    await expect(
+      page.getByRole("heading", { name: /Financial & Compliance Reports/i })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "reports-hub-1440x900.png") });
+
+    await page.goto("/reports/balance-sheet");
+    await expect(page.getByRole("heading", { name: "Balance Sheet" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "balance-sheet-1440x900.png") });
+
+    await page.goto("/reports/profit-loss");
+    await expect(page.getByRole("heading", { name: /Profit & Loss Statement/i })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "profit-loss-1440x900.png") });
+
+    await page.goto("/reports/cash-flow");
+    await expect(page.getByRole("heading", { name: /Cash Flow Statement/i })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "cash-flow-1440x900.png") });
+
+    await page.goto("/reports/financial-ratios");
+    await expect(page.getByRole("heading", { name: "Financial Ratios" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "financial-ratios-1440x900.png") });
+
+    await page.goto("/intelligence");
+    await expect(
+      page.getByRole("heading", { name: "Hindsight Organizational Intelligence" })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "intelligence-hub-1440x900.png") });
+
+    await page.goto("/intelligence/assistant");
+    await expect(
+      page.getByRole("heading", { name: /Financial Intelligence Assistant/i })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "financial-assistant-1440x900.png") });
+
+    await page.goto("/intelligence/anomalies");
+    await expect(page.getByRole("heading", { name: "Proactive Anomaly Review" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "anomalies-1440x900.png") });
+
     expect(consoleErrors).toEqual([]);
   });
 });

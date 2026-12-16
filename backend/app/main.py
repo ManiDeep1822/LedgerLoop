@@ -14,6 +14,7 @@ from app.api.routes.documents import router as documents_router
 from app.api.routes.evaluation import router as evaluation_router
 from app.api.routes.exceptions import router as exceptions_router
 from app.api.routes.health import router as health_router
+from app.api.routes.intelligence import router as intelligence_router
 from app.api.routes.invoices import router as invoices_router
 from app.api.routes.memory import router as memory_router
 from app.api.routes.orgs import router as orgs_router
@@ -22,6 +23,7 @@ from app.api.routes.payments import router as payments_router
 from app.api.routes.procurement import router as procurement_router
 from app.api.routes.receivables import router as receivables_router
 from app.api.routes.reconciliation import router as reconciliation_router
+from app.api.routes.reporting import router as reporting_router
 from app.api.routes.tax import router as tax_router
 from app.api.routes.vendors import router as vendors_router
 from app.core.config import get_settings
@@ -88,6 +90,8 @@ def create_app() -> FastAPI:
     app.include_router(receivables_router, prefix="/api/v1")
     app.include_router(banking_router, prefix="/api/v1")
     app.include_router(reconciliation_router, prefix="/api/v1")
+    app.include_router(reporting_router, prefix="/api/v1")
+    app.include_router(intelligence_router, prefix="/api/v1")
     return app
 
 

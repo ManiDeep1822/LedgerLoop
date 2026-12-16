@@ -83,6 +83,18 @@ const AR_BANKING_ITEMS = [
   { to: "/reports/accounts-receivable", label: "AR & Recon Report", icon: FileText },
 ];
 
+const INTELLIGENCE_REPORT_ITEMS = [
+  { to: "/dashboard", label: "Executive Dashboard", icon: Landmark },
+  { to: "/reports", label: "Financial Reports", icon: FileSpreadsheet },
+  { to: "/reports/balance-sheet", label: "Balance Sheet", icon: Scale },
+  { to: "/reports/profit-loss", label: "Profit & Loss", icon: FileText },
+  { to: "/reports/cash-flow", label: "Cash Flow", icon: CalendarRange },
+  { to: "/reports/financial-ratios", label: "Financial Ratios", icon: Layers },
+  { to: "/intelligence", label: "Intelligence Hub", icon: Shield },
+  { to: "/intelligence/assistant", label: "Financial Assistant", icon: BookOpen },
+  { to: "/intelligence/anomalies", label: "Anomalies", icon: ClipboardCheck },
+];
+
 const EVAL_ITEMS = [{ to: "/learning-lab", label: "Learning Lab", icon: FlaskConical }];
 
 const SETTINGS_ITEMS = [
@@ -145,6 +157,9 @@ export function AppShell() {
     if (location.pathname.startsWith("/banking")) return "Banking / Accounts & Statements";
     if (location.pathname.startsWith("/reconciliation")) return "Banking / Reconciliation";
     if (location.pathname.startsWith("/reports/accounts-receivable")) return "Reports / AR & Recon";
+    if (location.pathname.startsWith("/dashboard")) return "Executive / Financial Dashboard";
+    if (location.pathname.startsWith("/reports")) return "Reports / Financial Statements";
+    if (location.pathname.startsWith("/intelligence")) return "Hindsight / Intelligence";
     if (location.pathname.startsWith("/settings/approval-workflows"))
       return "Settings / Approval Workflows";
     if (location.pathname.startsWith("/payables/aging")) return "Accounts Payable / Aging";
@@ -378,6 +393,32 @@ export function AppShell() {
                   item.to === "/banking/statements" ||
                   item.to === "/reconciliation"
                 }
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Reports &amp; Intelligence
+          </div>
+          {INTELLIGENCE_REPORT_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/reports" || item.to === "/intelligence"}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(
