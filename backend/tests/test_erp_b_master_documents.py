@@ -157,7 +157,13 @@ def test_erp_b_alembic_and_rls_on_new_tables(pg_engines):
     app_engine, mig_engine = pg_engines
     with mig_engine.connect() as conn:
         ver = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert ver in ("0002_erp_b", "0003_erp_c", "0004_erp_d", "0005_erp_e")
+        assert ver in (
+            "0002_erp_b",
+            "0003_erp_c",
+            "0004_erp_d",
+            "0005_erp_e",
+            "0006_erp_f",
+        )
         rls_count = conn.execute(
             text("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND rowsecurity=true")
         ).scalar_one()

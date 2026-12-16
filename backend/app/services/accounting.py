@@ -88,6 +88,14 @@ INDIA_STANDARD_COA: list[dict[str, Any]] = [
         "parent_code": "2000",
     },
     {
+        "code": "2250",
+        "name": "Unapplied Customer Cash",
+        "account_type": "liability",
+        "is_postable": True,
+        "is_control_account": False,
+        "parent_code": "2000",
+    },
+    {
         "code": "2300",
         "name": "TDS Payable",
         "account_type": "liability",
@@ -162,6 +170,22 @@ INDIA_STANDARD_COA: list[dict[str, Any]] = [
     {
         "code": "5300",
         "name": "Software & Cloud Subscriptions",
+        "account_type": "expense",
+        "is_postable": True,
+        "is_control_account": False,
+        "parent_code": "5000",
+    },
+    {
+        "code": "5400",
+        "name": "Bank Charges & Fees",
+        "account_type": "expense",
+        "is_postable": True,
+        "is_control_account": False,
+        "parent_code": "5000",
+    },
+    {
+        "code": "5410",
+        "name": "Bad Debt Write-Off",
         "account_type": "expense",
         "is_postable": True,
         "is_control_account": False,

@@ -71,6 +71,18 @@ const AP_PAYMENTS_ITEMS = [
   { to: "/reports/accounts-payable", label: "AP & GL Recon", icon: Scale },
 ];
 
+const AR_BANKING_ITEMS = [
+  { to: "/customers", label: "Customers", icon: Users },
+  { to: "/ar", label: "AR Subledger", icon: FileSpreadsheet },
+  { to: "/ar/invoices", label: "AR Invoices", icon: FileText },
+  { to: "/ar/receipts", label: "Receipts", icon: ClipboardCheck },
+  { to: "/ar/aging", label: "AR Aging", icon: CalendarRange },
+  { to: "/banking/accounts", label: "Bank Accounts", icon: Landmark },
+  { to: "/banking/statements", label: "Bank Statements", icon: BookOpen },
+  { to: "/reconciliation", label: "Bank Reconciliation", icon: Scale },
+  { to: "/reports/accounts-receivable", label: "AR & Recon Report", icon: FileText },
+];
+
 const EVAL_ITEMS = [{ to: "/learning-lab", label: "Learning Lab", icon: FlaskConical }];
 
 const SETTINGS_ITEMS = [
@@ -128,6 +140,11 @@ export function AppShell() {
     if (location.pathname.startsWith("/tax")) return "Tax & Compliance / Hub";
     if (location.pathname.startsWith("/approvals/")) return "Approvals / Review";
     if (location.pathname.startsWith("/approvals")) return "Approvals / Inbox";
+    if (location.pathname.startsWith("/customers")) return "Receivables / Customers";
+    if (location.pathname.startsWith("/ar")) return "Receivables / Accounts Receivable";
+    if (location.pathname.startsWith("/banking")) return "Banking / Accounts & Statements";
+    if (location.pathname.startsWith("/reconciliation")) return "Banking / Reconciliation";
+    if (location.pathname.startsWith("/reports/accounts-receivable")) return "Reports / AR & Recon";
     if (location.pathname.startsWith("/settings/approval-workflows"))
       return "Settings / Approval Workflows";
     if (location.pathname.startsWith("/payables/aging")) return "Accounts Payable / Aging";
@@ -329,6 +346,38 @@ export function AppShell() {
                 key={item.to}
                 to={item.to}
                 end={item.to === "/payables" || item.to === "/payments" || item.to === "/approvals"}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#F1F5F9] text-[#0F172A]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+
+          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            Receivables &amp; Banking
+          </div>
+          {AR_BANKING_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={
+                  item.to === "/ar" ||
+                  item.to === "/customers" ||
+                  item.to === "/banking/accounts" ||
+                  item.to === "/banking/statements" ||
+                  item.to === "/reconciliation"
+                }
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(

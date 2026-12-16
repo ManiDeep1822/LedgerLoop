@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -1589,4 +1590,450 @@ class SettlementEvidence(SQLModel, table=True):
     journal_id: str | None = Field(default=None)
     verified_by_user_id: str = Field(foreign_key="users.id")
     idempotency_key: str = Field(index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+# ---------------------------------------------------------------------------
+# ERP-F: Accounts Receivable, Banking & Bank Reconciliation
+# ---------------------------------------------------------------------------
+
+
+class Customer(SQLModel, table=True):
+    __tablename__ = "customers"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_customers_org_id"),
+        UniqueConstraint("org_id", "customer_code", name="uq_customers_org_code"),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    customer_code: str = Field(index=True)
+    legal_name: str = Field(index=True)
+    trading_name: str = Field(default="")
+    gstin: str | None = Field(default=None, index=True)
+    pan_encrypted: str | None = Field(default=None)
+    pan_masked: str | None = Field(default=None)
+    contact_name: str = Field(default="")
+    contact_email: str = Field(default="")
+    contact_phone: str = Field(default="")
+    billing_address: str = Field(default="")
+    shipping_address: str = Field(default="")
+    payment_terms_days: int = Field(default=30)
+    credit_limit_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    currency: str = Field(default="INR")
+    status: str = Field(default="active", index=True)  # active | archived
+    archived_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class ARInvoice(SQLModel, table=True):
+    __tablename__ = "ar_invoices"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_ar_inv_org_id"),
+        UniqueConstraint("org_id", "invoice_number", name="uq_ar_inv_org_num"),
+        ForeignKeyConstraint(
+            ["org_id", "customer_id"],
+            ["customers.org_id", "customers.id"],
+            name="fk_ar_inv_org_cust",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    customer_id: str = Field(index=True)
+    invoice_number: str = Field(index=True)
+    note_type: str = Field(default="invoice")  # invoice | credit_note | debit_note
+    parent_ar_invoice_id: str | None = Field(default=None)
+    invoice_date: date
+    due_date: date
+    currency: str = Field(default="INR")
+    subtotal_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    discount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    tax_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    total_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    hsn_sac_code: str = Field(default="998314")
+    place_of_supply_state: str = Field(default="27")
+    tax_regime_code: str = Field(default="")
+    tax_statutory_ref: str = Field(default="")
+    # uncalculated | calculated | unsupported | pending_ca_review
+    tax_status: str = Field(default="uncalculated", index=True)
+    # draft | approved | cancelled
+    approval_status: str = Field(default="draft", index=True)
+    # unrecognized | recognized
+    revenue_status: str = Field(default="unrecognized", index=True)
+    journal_id: str | None = Field(default=None)
+    approved_by_user_id: str | None = Field(default=None, foreign_key="users.id")
+    recognized_by_user_id: str | None = Field(default=None, foreign_key="users.id")
+    recognized_at: datetime | None = Field(default=None)
+    created_by_user_id: str = Field(foreign_key="users.id")
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class ARInvoiceLine(SQLModel, table=True):
+    __tablename__ = "ar_invoice_lines"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "ar_invoice_id"],
+            ["ar_invoices.org_id", "ar_invoices.id"],
+            name="fk_ar_line_org_inv",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    ar_invoice_id: str = Field(index=True)
+    line_ref: str = Field(default="10")
+    description: str
+    hsn_sac_code: str = Field(default="998314")
+    qty: Decimal = Field(default=Decimal("1"), sa_column=Column(Numeric(14, 4), nullable=False))
+    unit_price_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    discount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    tax_bps: int = Field(default=1800)
+    tax_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    line_total_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+
+
+class Receivable(SQLModel, table=True):
+    __tablename__ = "receivables"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_recv_org_id"),
+        UniqueConstraint("org_id", "ar_invoice_id", name="uq_recv_org_inv"),
+        ForeignKeyConstraint(
+            ["org_id", "customer_id"],
+            ["customers.org_id", "customers.id"],
+            name="fk_recv_org_cust",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "ar_invoice_id"],
+            ["ar_invoices.org_id", "ar_invoices.id"],
+            name="fk_recv_org_inv",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    customer_id: str = Field(index=True)
+    ar_invoice_id: str = Field(index=True)
+    currency: str = Field(default="INR")
+    original_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    posted_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    tax_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    credit_adj_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    debit_adj_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    allocated_receipt_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    writeoff_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    outstanding_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    disputed_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    due_date: date
+    # open | partially_paid | paid | written_off | disputed | reversed
+    status: str = Field(default="open", index=True)
+    journal_id: str | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class CustomerReceipt(SQLModel, table=True):
+    __tablename__ = "customer_receipts"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_rcpt_org_id"),
+        UniqueConstraint("org_id", "idempotency_key", name="uq_rcpt_org_idem"),
+        ForeignKeyConstraint(
+            ["org_id", "customer_id"],
+            ["customers.org_id", "customers.id"],
+            name="fk_rcpt_org_cust",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    customer_id: str = Field(index=True)
+    receipt_number: str = Field(index=True)
+    receipt_date: date
+    currency: str = Field(default="INR")
+    amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    allocated_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    unallocated_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    payment_method: str = Field(default="bank_transfer")
+    reference: str = Field(default="", index=True)
+    utr_reference: str = Field(default="", index=True)
+    bank_account_id: str | None = Field(default=None)
+    is_advance: bool = Field(default=False)
+    status: str = Field(default="posted", index=True)  # recorded | posted | reversed
+    journal_id: str | None = Field(default=None)
+    reversal_journal_id: str | None = Field(default=None)
+    idempotency_key: str = Field(index=True)
+    created_by_user_id: str = Field(foreign_key="users.id")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ReceiptAllocation(SQLModel, table=True):
+    __tablename__ = "receipt_allocations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "receipt_id"],
+            ["customer_receipts.org_id", "customer_receipts.id"],
+            name="fk_ralloc_org_rcpt",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "receivable_id"],
+            ["receivables.org_id", "receivables.id"],
+            name="fk_ralloc_org_recv",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    receipt_id: str = Field(index=True)
+    receivable_id: str = Field(index=True)
+    allocated_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    status: str = Field(default="active", index=True)  # active | reversed
+    created_by_user_id: str = Field(foreign_key="users.id")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class CustomerCredit(SQLModel, table=True):
+    __tablename__ = "customer_credits"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "customer_id"],
+            ["customers.org_id", "customers.id"],
+            name="fk_ccred_org_cust",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    customer_id: str = Field(index=True)
+    source_type: str = Field(default="overpayment")  # overpayment | advance | credit_note
+    source_id: str = Field(index=True)
+    currency: str = Field(default="INR")
+    original_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    remaining_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    # available | exhausted | refunded | reversed
+    status: str = Field(default="available", index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ARCreditNote(SQLModel, table=True):
+    __tablename__ = "ar_credit_notes"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "customer_id"],
+            ["customers.org_id", "customers.id"],
+            name="fk_arcn_org_cust",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "receivable_id"],
+            ["receivables.org_id", "receivables.id"],
+            name="fk_arcn_org_recv",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    customer_id: str = Field(index=True)
+    ar_invoice_id: str = Field(index=True)
+    receivable_id: str = Field(index=True)
+    note_number: str = Field(index=True)
+    note_type: str = Field(default="credit_note")  # credit_note | debit_note | write_off
+    reason: str = Field(default="")
+    amount_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    tax_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    total_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    status: str = Field(default="posted", index=True)  # draft | posted | reversed
+    journal_id: str | None = Field(default=None)
+    approved_by_user_id: str = Field(foreign_key="users.id")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class BankAccount(SQLModel, table=True):
+    __tablename__ = "bank_accounts"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_bank_acct_org_id"),
+        UniqueConstraint("org_id", "account_code", name="uq_bank_acct_org_code"),
+        ForeignKeyConstraint(
+            ["org_id", "gl_account_id"],
+            ["accounts.org_id", "accounts.id"],
+            name="fk_bank_acct_org_gl",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    account_code: str = Field(index=True)
+    bank_name: str
+    account_number_masked: str
+    account_number_encrypted: str = Field(default="")
+    ifsc_code: str = Field(default="")
+    currency: str = Field(default="INR")
+    gl_account_id: str = Field(index=True)
+    opening_balance_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    status: str = Field(default="active", index=True)  # active | pending_change | archived
+    pending_change_json: dict[str, Any] | None = Field(
+        default=None, sa_column=Column(JSON, nullable=True)
+    )
+    maker_user_id: str = Field(foreign_key="users.id")
+    checker_user_id: str | None = Field(default=None, foreign_key="users.id")
+    change_approved_at: datetime | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class BankStatement(SQLModel, table=True):
+    __tablename__ = "bank_statements"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_bstmt_org_id"),
+        UniqueConstraint("org_id", "bank_account_id", "sha256", name="uq_bstmt_org_acct_sha"),
+        ForeignKeyConstraint(
+            ["org_id", "bank_account_id"],
+            ["bank_accounts.org_id", "bank_accounts.id"],
+            name="fk_bstmt_org_acct",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    bank_account_id: str = Field(index=True)
+    document_id: str | None = Field(default=None)
+    adapter_code: str = Field(default="generic_csv")
+    filename: str
+    sha256: str = Field(index=True)
+    period_start: date
+    period_end: date
+    opening_balance_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    closing_balance_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    line_count: int = Field(default=0)
+    # imported | quarantined | reconciling | reconciled
+    status: str = Field(default="imported", index=True)
+    validation_notes: str = Field(default="")
+    imported_by_user_id: str = Field(foreign_key="users.id")
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class BankStatementLine(SQLModel, table=True):
+    __tablename__ = "bank_statement_lines"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_bsline_org_id"),
+        ForeignKeyConstraint(
+            ["org_id", "statement_id"],
+            ["bank_statements.org_id", "bank_statements.id"],
+            name="fk_bsline_org_stmt",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "bank_account_id"],
+            ["bank_accounts.org_id", "bank_accounts.id"],
+            name="fk_bsline_org_acct",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    statement_id: str = Field(index=True)
+    bank_account_id: str = Field(index=True)
+    line_number: int
+    txn_date: date
+    value_date: date
+    description: str
+    debit_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    credit_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    currency: str = Field(default="INR")
+    reference: str = Field(default="", index=True)
+    utr: str = Field(default="", index=True)
+    running_balance_paise: int | None = Field(
+        default=None, sa_column=Column(BigInteger, nullable=True)
+    )
+    # imported | unmatched | suggested_match | partially_matched | matched | confirmed | exception
+    recon_status: str = Field(default="unmatched", index=True)
+    matched_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    duplicate_candidate_of_id: str | None = Field(default=None)
+    fingerprint: str = Field(default="", index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ReconciliationMatch(SQLModel, table=True):
+    __tablename__ = "reconciliation_matches"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id", name="uq_rmatch_org_id"),
+        UniqueConstraint("org_id", "idempotency_key", name="uq_rmatch_org_idem"),
+        ForeignKeyConstraint(
+            ["org_id", "bank_account_id"],
+            ["bank_accounts.org_id", "bank_accounts.id"],
+            name="fk_rmatch_org_acct",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    bank_account_id: str = Field(index=True)
+    # one_to_one | one_to_many | many_to_one | partial | bank_adjustment
+    match_type: str = Field(default="one_to_one")
+    # existing_posted_txn | unrecorded_settlement | bank_adjustment
+    match_category: str = Field(default="existing_posted_txn")
+    # suggested | confirmed | rejected | unmatched | reversed
+    status: str = Field(default="suggested", index=True)
+    confidence_score: Decimal = Field(
+        default=Decimal("0"), sa_column=Column(Numeric(5, 4), nullable=False)
+    )
+    total_statement_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    total_ledger_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    variance_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    explanation: str = Field(default="")
+    hindsight_memory_id: str | None = Field(default=None)
+    journal_id: str | None = Field(default=None)
+    reversal_journal_id: str | None = Field(default=None)
+    confirmed_by_user_id: str | None = Field(default=None, foreign_key="users.id")
+    confirmed_at: datetime | None = Field(default=None)
+    unmatched_by_user_id: str | None = Field(default=None, foreign_key="users.id")
+    unmatched_at: datetime | None = Field(default=None)
+    idempotency_key: str = Field(index=True)
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ReconciliationAllocation(SQLModel, table=True):
+    __tablename__ = "reconciliation_allocations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "match_id"],
+            ["reconciliation_matches.org_id", "reconciliation_matches.id"],
+            name="fk_ralloc2_org_match",
+        ),
+        ForeignKeyConstraint(
+            ["org_id", "statement_line_id"],
+            ["bank_statement_lines.org_id", "bank_statement_lines.id"],
+            name="fk_ralloc2_org_line",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    match_id: str = Field(index=True)
+    statement_line_id: str = Field(index=True)
+    # payment_item | customer_receipt | bank_fee | internal_transfer
+    target_type: str = Field(index=True)
+    target_id: str = Field(index=True)
+    allocated_paise: int = Field(default=0, sa_column=Column(BigInteger, nullable=False))
+    status: str = Field(default="active", index=True)  # active | unmatched | reversed
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ReconciliationDecision(SQLModel, table=True):
+    __tablename__ = "reconciliation_decisions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["org_id", "match_id"],
+            ["reconciliation_matches.org_id", "reconciliation_matches.id"],
+            name="fk_rdec_org_match",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    match_id: str = Field(index=True)
+    statement_line_id: str | None = Field(default=None, index=True)
+    action: str = Field(index=True)  # confirm | reject | unmatch | adjust
+    reason: str = Field(default="")
+    hindsight_retained: bool = Field(default=False)
+    actor_user_id: str = Field(foreign_key="users.id")
     created_at: datetime = Field(default_factory=utc_now)

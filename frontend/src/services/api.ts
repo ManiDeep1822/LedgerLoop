@@ -759,4 +759,129 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  // ERP-F: Customers, AR, Banking & Reconciliation
+  listCustomers: (q?: string, status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (q) qs.set("q", q);
+    if (status) qs.set("status", status);
+    return request<{ total: number; items: Array<Record<string, unknown>> }>(
+      `/customers?${qs.toString()}`,
+      { signal }
+    );
+  },
+  createCustomer: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/customers", { method: "POST", body: JSON.stringify(body) }),
+  getCustomer: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/customers/${encodeURIComponent(id)}`, { signal }),
+  archiveCustomer: (id: string) =>
+    request<Record<string, unknown>>(`/customers/${encodeURIComponent(id)}/archive`, {
+      method: "POST",
+    }),
+  getCustomerStatement: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/customers/${encodeURIComponent(id)}/statement`, { signal }),
+
+  listArInvoices: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/ar/invoices", { signal }),
+  createArInvoice: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/ar/invoices", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getArInvoice: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/ar/invoices/${encodeURIComponent(id)}`, { signal }),
+  computeArTax: (id: string, allowSynthetic = true) =>
+    request<Record<string, unknown>>(`/ar/invoices/${encodeURIComponent(id)}/compute-tax`, {
+      method: "POST",
+      body: JSON.stringify({ allow_synthetic_demo: allowSynthetic }),
+    }),
+  approveArInvoice: (id: string) =>
+    request<Record<string, unknown>>(`/ar/invoices/${encodeURIComponent(id)}/approve`, {
+      method: "POST",
+    }),
+  recognizeArRevenue: (
+    id: string,
+    body: { period_id: string; transaction_date?: string; allow_synthetic_demo?: boolean }
+  ) =>
+    request<Record<string, unknown>>(`/ar/invoices/${encodeURIComponent(id)}/recognize-revenue`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listReceivables: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/ar/receivables", { signal }),
+  listReceipts: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>>; unapplied_credits_paise: number }>(
+      "/ar/receipts",
+      { signal }
+    ),
+  createReceipt: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/ar/receipts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  reverseReceipt: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/ar/receipts/${encodeURIComponent(id)}/reverse`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getArAging: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/ar/aging", { signal }),
+  getArReport: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/reports/accounts-receivable", { signal }),
+  getArGlReconciliation: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/reports/ar-gl-reconciliation", { signal }),
+
+  listBankAccounts: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/banking/accounts", { signal }),
+  createBankAccount: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/banking/accounts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listBankStatements: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/banking/statements", { signal }),
+  getBankStatement: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/banking/statements/${encodeURIComponent(id)}`, { signal }),
+  importBankStatement: (formData: FormData) =>
+    request<Record<string, unknown>>("/banking/statements/import", {
+      method: "POST",
+      body: formData,
+    }),
+
+  listReconWorkspace: (bankAccountId?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (bankAccountId) qs.set("bank_account_id", bankAccountId);
+    return request<Record<string, unknown>>(`/reconciliation/lines?${qs.toString()}`, { signal });
+  },
+  getReconMatch: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/reconciliation/matches/${encodeURIComponent(id)}`, {
+      signal,
+    }),
+  runReconMatching: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/reconciliation/run", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  createManualMatch: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/reconciliation/matches", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  confirmReconMatch: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/reconciliation/matches/${encodeURIComponent(id)}/confirm`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  rejectReconMatch: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/reconciliation/matches/${encodeURIComponent(id)}/reject`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  unmatchReconMatch: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/reconciliation/matches/${encodeURIComponent(id)}/unmatch`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getReconSummary: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/reconciliation/summary", { signal }),
 };
