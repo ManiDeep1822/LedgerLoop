@@ -38,13 +38,14 @@ export function BankStatementsPage() {
   const accts = acctsData?.items ?? [];
 
   return (
-    <div className="space-y-5">
-      <div>
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0">
         <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">Bank Statements</h1>
         <p className="mt-0.5 text-[13px] text-[#64748B]">
           Import CSV bank statements with continuity validation, duplicate detection, and quarantine.
         </p>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 space-y-3">
         {err && <div className="text-[12px] text-[#B91C1C]">{err}</div>}
@@ -125,6 +126,7 @@ export function BankStatementsPage() {
             )}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );

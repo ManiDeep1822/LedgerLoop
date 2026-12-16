@@ -74,8 +74,8 @@ export function PaymentBatchDetailPage() {
   const settlements = (data.settlements as Array<Record<string, unknown>>) ?? [];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-mono text-[20px] font-semibold text-[#0F172A]">
             {String(batch.batch_number)} · {String(batch.status)}
@@ -129,6 +129,7 @@ export function PaymentBatchDetailPage() {
           )}
         </div>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       {errorMsg && (
         <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">
@@ -240,6 +241,7 @@ export function PaymentBatchDetailPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

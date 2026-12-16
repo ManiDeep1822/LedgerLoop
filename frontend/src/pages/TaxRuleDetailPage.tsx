@@ -18,8 +18,8 @@ export function TaxRuleDetailPage() {
   const src = rule.regulatory_source as Record<string, unknown> | null;
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0 flex items-center justify-between">
         <div>
           <h1 className="font-mono text-[20px] font-semibold text-[#0F172A]">
             {String(rule.section_code)} (v{String(rule.version_number)})
@@ -33,6 +33,7 @@ export function TaxRuleDetailPage() {
           Back to Rules
         </Link>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       <div className="grid gap-4 rounded-lg border border-[#E2E8F0] bg-white p-4 sm:grid-cols-4 text-[13px]">
         <div>
@@ -89,6 +90,7 @@ export function TaxRuleDetailPage() {
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );

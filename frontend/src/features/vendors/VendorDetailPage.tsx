@@ -66,8 +66,8 @@ export function VendorDetailPage() {
   const isApprover = ["CONTROLLER", "FINANCE_ADMIN"].includes(auth?.active_organization.role ?? "");
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/vendors" className="text-xs font-medium text-[#0F766E] hover:underline">
             ← Back to Vendors
@@ -95,6 +95,7 @@ export function VendorDetailPage() {
         </div>
       </div>
 
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <section className="rounded-lg border border-[#E2E8F0] bg-white p-4 text-[13px] space-y-2">
           <h2 className="text-sm font-semibold text-[#0F172A]">Tax &amp; Payment Profile</h2>
@@ -211,6 +212,7 @@ export function VendorDetailPage() {
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }

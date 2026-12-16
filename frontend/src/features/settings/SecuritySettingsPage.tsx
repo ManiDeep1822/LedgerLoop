@@ -47,13 +47,15 @@ export function SecuritySettingsPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div>
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0">
         <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">Security & MFA</h1>
         <p className="text-sm text-[#475569]">
           Manage TOTP multi-factor authentication, recovery codes, and active sessions
         </p>
       </div>
+
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       <section className="rounded-lg border border-[#E2E8F0] bg-white p-5 space-y-4">
         <div className="flex items-center justify-between">
@@ -132,6 +134,7 @@ export function SecuritySettingsPage() {
           Sign out of all sessions
         </button>
       </section>
+      </div>
     </div>
   );
 }

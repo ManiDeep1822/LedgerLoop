@@ -64,8 +64,8 @@ export function AccountingOverviewPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
             Double-Entry Accounting Engine
@@ -90,6 +90,7 @@ export function AccountingOverviewPage() {
           </Link>
         </div>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => {
@@ -173,6 +174,7 @@ export function AccountingOverviewPage() {
             </table>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

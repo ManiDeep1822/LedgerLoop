@@ -16,8 +16,8 @@ export function BankStatementDetailPage() {
   const lines = (data?.lines ?? []) as Array<Record<string, unknown>>;
 
   return (
-    <div className="space-y-5">
-      <div>
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0">
         <h1 className="text-[20px] font-semibold text-[#0F172A]">
           {String(stmt.filename ?? "Statement")}
         </h1>
@@ -25,6 +25,7 @@ export function BankStatementDetailPage() {
           Status: {String(stmt.status)} · {String(stmt.validation_notes ?? "")}
         </p>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white">
         <table className="w-full text-left text-[13px]">
@@ -59,6 +60,7 @@ export function BankStatementDetailPage() {
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );

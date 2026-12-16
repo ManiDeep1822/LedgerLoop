@@ -27,8 +27,8 @@ export function TaxReconciliationPage() {
   const items = data?.items ?? [];
 
   return (
-    <div className="space-y-5">
-      <div>
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0">
         <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
           GSTR-2B Reconciliation
         </h1>
@@ -36,6 +36,7 @@ export function TaxReconciliationPage() {
           Import validated GSTR-2B CSV extracts to reconcile supplier GSTINs against purchase invoices.
         </p>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       {errorMsg && (
         <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">
@@ -98,6 +99,7 @@ export function TaxReconciliationPage() {
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );

@@ -18,8 +18,8 @@ export function ExecutiveDashboardPage() {
   const customers = (data?.customer_concentration ?? []) as Array<Record<string, unknown>>;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
             Executive Financial Dashboard
@@ -44,6 +44,7 @@ export function ExecutiveDashboardPage() {
           />
         </div>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       {isLoading ? (
         <div className="text-[13px] text-[#64748B]">Loading financial dashboard...</div>
@@ -128,6 +129,7 @@ export function ExecutiveDashboardPage() {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

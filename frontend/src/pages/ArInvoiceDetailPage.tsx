@@ -52,8 +52,8 @@ export function ArInvoiceDetailPage() {
   const periods = (periodsData?.items ?? []) as Array<Record<string, unknown>>;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-semibold text-[#0F172A]">
             {String(inv.invoice_number ?? "AR Invoice")}
@@ -103,6 +103,7 @@ export function ArInvoiceDetailPage() {
           )}
         </div>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       {err && <div className="rounded bg-[#FEF2F2] p-3 text-[12px] text-[#B91C1C]">{err}</div>}
 
@@ -162,6 +163,7 @@ export function ArInvoiceDetailPage() {
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );
