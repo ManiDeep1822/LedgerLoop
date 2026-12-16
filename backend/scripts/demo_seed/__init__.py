@@ -1,0 +1,51 @@
+"""Modular, idempotent enterprise demonstration seeder for LedgerLoop."""
+
+SEED_VERSION = "2026.12.16-v1"
+
+SIZE_PROFILES = {
+    "small": {
+        "vendors": 20,
+        "customers": 30,
+        "purchase_orders": 50,
+        "grns": 65,
+        "supplier_invoices": 100,
+        "documents": 50,
+        "customer_invoices": 150,
+        "customer_receipts": 120,
+        "payment_batches": 15,
+        "bank_lines": 350,
+        "exceptions": 25,
+        "hindsight_memories": 25,
+        "eval_cases": 12,
+    },
+    "standard": {
+        "vendors": 120,
+        "customers": 250,
+        "purchase_orders": 600,
+        "grns": 750,
+        "supplier_invoices": 900,
+        "documents": 420,
+        "customer_invoices": 1500,
+        "customer_receipts": 1200,
+        "payment_batches": 100,
+        "bank_lines": 3500,
+        "exceptions": 180,
+        "hindsight_memories": 150,
+        "eval_cases": 60,
+    },
+    "large": {
+        "vendors": 240,
+        "customers": 500,
+        "purchase_orders": 1200,
+        "grns": 1500,
+        "supplier_invoices": 1800,
+        "documents": 800,
+        "customer_invoices": 3000,
+        "customer_receipts": 2400,
+        "payment_batches": 200,
+        "bank_lines": 7000,
+        "exceptions": 300,
+        "hindsight_memories": 200,
+        "eval_cases": 60,
+    },
+}

@@ -5,7 +5,7 @@ import { formatINR } from "@/lib/format";
 export function FinancialRatiosPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["financial-ratios"],
-    queryFn: ({ signal }) => api.getFinancialRatios("2026-04-30", "2026-04-01", "2026-04-30", signal),
+    queryFn: ({ signal }) => api.getFinancialRatios("2026-12-16", "2026-04-01", "2026-12-16", signal),
   });
 
   if (isLoading) return <div className="p-6 text-[13px] text-[#64748B]">Loading ratios...</div>;
