@@ -1,0 +1,1409 @@
+{
+  "org-demo-acme-distribution-": {
+    "balance_sheet": {
+      "as_of": "2026-12-16",
+      "current_assets": [
+        {
+          "account_id": "ACC-987ACE705B3D",
+          "code": "1100",
+          "name": "Cash & Bank",
+          "balance_paise": -9176886935
+        },
+        {
+          "account_id": "ACC-51743FC705D4",
+          "code": "1101",
+          "name": "HDFC Bank \u2014 Hyderabad Operations (DEMO)",
+          "balance_paise": -813673587
+        },
+        {
+          "account_id": "ACC-23E7400AEA02",
+          "code": "1102",
+          "name": "ICICI Bank \u2014 Bengaluru Collections (DEMO)",
+          "balance_paise": 250000000
+        },
+        {
+          "account_id": "ACC-DDD8E45CEC5C",
+          "code": "1103",
+          "name": "Axis Bank \u2014 Vendor Payouts (DEMO)",
+          "balance_paise": -1183373427
+        },
+        {
+          "account_id": "ACC-9E4BB66B8C1A",
+          "code": "1104",
+          "name": "SBI \u2014 Statutory & Tax Escrow (DEMO)",
+          "balance_paise": 100000000
+        },
+        {
+          "account_id": "ACC-FE1CF2A4BD17",
+          "code": "1200",
+          "name": "Accounts Receivable",
+          "balance_paise": 356236333
+        },
+        {
+          "account_id": "ACC-8F9B207DF03A",
+          "code": "1300",
+          "name": "Input GST Receivable",
+          "balance_paise": 3513691197
+        }
+      ],
+      "non_current_assets": [
+        {
+          "account_id": "ACC-E80702121C4C",
+          "code": "1500",
+          "name": "Warehouse Racking & Material Handling Equipment",
+          "balance_paise": 400000000
+        }
+      ],
+      "total_current_assets_paise": -6954006419,
+      "total_non_current_assets_paise": 400000000,
+      "total_assets_paise": -6554006419,
+      "current_liabilities": [
+        {
+          "account_id": "ACC-F8D99EAA8651",
+          "code": "2100",
+          "name": "Accounts Payable",
+          "balance_paise": 2500919714
+        },
+        {
+          "account_id": "ACC-12ABAD1B2806",
+          "code": "2250",
+          "name": "Unapplied Customer Cash",
+          "balance_paise": 448550564
+        }
+      ],
+      "non_current_liabilities": [
+        {
+          "account_id": "ACC-B6C56E58B815",
+          "code": "2500",
+          "name": "Working Capital Term Loan",
+          "balance_paise": 500000000
+        }
+      ],
+      "total_current_liabilities_paise": 2949470278,
+      "total_non_current_liabilities_paise": 500000000,
+      "total_liabilities_paise": 3449470278,
+      "equity": [
+        {
+          "account_id": "ACC-1CBE0B5D514C",
+          "code": "3100",
+          "name": "Retained Earnings",
+          "balance_paise": 1000000000
+        },
+        {
+          "account_id": "ACC-65E4E7FD7C4B",
+          "code": "3200",
+          "name": "Opening Balance Offset",
+          "balance_paise": 1400000000
+        },
+        {
+          "account_id": "CURRENT_PERIOD_EARNINGS",
+          "code": "3999",
+          "name": "Current Period Net Profit / (Loss)",
+          "balance_paise": -12403476697
+        }
+      ],
+      "total_equity_paise": -10003476697,
+      "total_liabilities_and_equity_paise": -6554006419,
+      "equation_balanced": true,
+      "equation_diff_paise": 0
+    },
+    "profit_loss": {
+      "from_date": "2026-04-01",
+      "to_date": "2026-12-16",
+      "revenue": [
+        {
+          "account_id": "ACC-F18B0E4E1C6D",
+          "code": "4100",
+          "name": "Operating Revenue",
+          "amount_paise": 1431242826
+        }
+      ],
+      "total_revenue_paise": 1431242826,
+      "direct_costs": [
+        {
+          "account_id": "ACC-12C151CFDE3C",
+          "code": "5110",
+          "name": "COGS \u2014 Safety Equipment",
+          "amount_paise": 310859338
+        },
+        {
+          "account_id": "ACC-BD933DC2AF32",
+          "code": "5120",
+          "name": "COGS \u2014 Electrical Accessories",
+          "amount_paise": 274881373
+        },
+        {
+          "account_id": "ACC-A8B5689FC9C0",
+          "code": "5130",
+          "name": "COGS \u2014 Packaging Materials",
+          "amount_paise": 312445280
+        },
+        {
+          "account_id": "ACC-7DFA1C6AA1EA",
+          "code": "5140",
+          "name": "COGS \u2014 Warehouse Supplies",
+          "amount_paise": 283544206
+        }
+      ],
+      "total_direct_costs_paise": 1181730197,
+      "gross_profit_paise": 249512629,
+      "operating_expenses": [
+        {
+          "account_id": "ACC-9368BCA9944D",
+          "code": "5200",
+          "name": "Operating Expenses",
+          "amount_paise": 11187173261
+        },
+        {
+          "account_id": "ACC-5AE7CE376318",
+          "code": "5210",
+          "name": "Operating Expense \u2014 Office Consumables",
+          "amount_paise": 257377925
+        },
+        {
+          "account_id": "ACC-16499936F629",
+          "code": "5220",
+          "name": "Operating Expense \u2014 IT & Software",
+          "amount_paise": 321706134
+        },
+        {
+          "account_id": "ACC-C12D27C5A046",
+          "code": "5310",
+          "name": "Freight & Linehaul Expense",
+          "amount_paise": 323568476
+        },
+        {
+          "account_id": "ACC-F3955F226FEE",
+          "code": "5320",
+          "name": "Warehouse Rent & Facility Maintenance",
+          "amount_paise": 280518005
+        },
+        {
+          "account_id": "ACC-BD3D298AF4F2",
+          "code": "5330",
+          "name": "Professional & Legal Retainers",
+          "amount_paise": 282146277
+        },
+        {
+          "account_id": "ACC-0F7B79FD02E4",
+          "code": "5410",
+          "name": "Bad Debt Write-Off",
+          "amount_paise": 499248
+        }
+      ],
+      "total_operating_expenses_paise": 12652989326,
+      "operating_profit_paise": -12403476697,
+      "finance_costs": [],
+      "total_finance_costs_paise": 0,
+      "tax_expense": [],
+      "total_tax_expense_paise": 0,
+      "net_profit_paise": -12403476697
+    },
+    "cash_flow": {
+      "report": "cash_flow_direct",
+      "from_date": "2026-04-01",
+      "to_date": "2026-12-16",
+      "opening_cash_paise": 0,
+      "net_operating_paise": -11823933949,
+      "net_investing_paise": 1000000000,
+      "net_financing_paise": 0,
+      "net_unclassified_paise": 0,
+      "excluded_internal_transfers_paise": 0,
+      "net_cash_movement_paise": -10823933949,
+      "closing_cash_paise": -10823933949,
+      "gl_cash_balance_paise": -10823933949,
+      "reconciles_with_gl": true
+    },
+    "journal_classes": [
+      {
+        "journal_type": "manual",
+        "source_type": null,
+        "account_type": "asset",
+        "journals": 250,
+        "net_debit_paise": "-2781584223"
+      },
+      {
+        "journal_type": "manual",
+        "source_type": null,
+        "account_type": "expense",
+        "journals": 250,
+        "net_debit_paise": "2781584223"
+      },
+      {
+        "journal_type": "opening_balance",
+        "source_type": null,
+        "account_type": "asset",
+        "journals": 1,
+        "net_debit_paise": "2900000000"
+      },
+      {
+        "journal_type": "opening_balance",
+        "source_type": null,
+        "account_type": "equity",
+        "journals": 1,
+        "net_debit_paise": "-2400000000"
+      },
+      {
+        "journal_type": "opening_balance",
+        "source_type": null,
+        "account_type": "liability",
+        "journals": 1,
+        "net_debit_paise": "-500000000"
+      },
+      {
+        "journal_type": "reversal",
+        "source_type": "journal_reversal",
+        "account_type": "asset",
+        "journals": 30,
+        "net_debit_paise": "101719976"
+      },
+      {
+        "journal_type": "reversal",
+        "source_type": "journal_reversal",
+        "account_type": "expense",
+        "journals": 12,
+        "net_debit_paise": "-134537209"
+      },
+      {
+        "journal_type": "reversal",
+        "source_type": "journal_reversal",
+        "account_type": "liability",
+        "journals": 4,
+        "net_debit_paise": "32817233"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ap_invoice",
+        "account_type": "asset",
+        "journals": 720,
+        "net_debit_paise": "2013691197"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ap_invoice",
+        "account_type": "expense",
+        "journals": 720,
+        "net_debit_paise": "11187173261"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ap_invoice",
+        "account_type": "liability",
+        "journals": 720,
+        "net_debit_paise": "-13200864458"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_credit_note",
+        "account_type": "asset",
+        "journals": 10,
+        "net_debit_paise": "-2059449"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_credit_note",
+        "account_type": "income",
+        "journals": 10,
+        "net_debit_paise": "2059449"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_invoice_recognition",
+        "account_type": "asset",
+        "journals": 1400,
+        "net_debit_paise": "1433302275"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_invoice_recognition",
+        "account_type": "income",
+        "journals": 1400,
+        "net_debit_paise": "-1433302275"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_write_off",
+        "account_type": "asset",
+        "journals": 5,
+        "net_debit_paise": "-499248"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_write_off",
+        "account_type": "expense",
+        "journals": 5,
+        "net_debit_paise": "499248"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "customer_receipt",
+        "account_type": "asset",
+        "journals": 1200,
+        "net_debit_paise": "481367797"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "customer_receipt",
+        "account_type": "liability",
+        "journals": 89,
+        "net_debit_paise": "-481367797"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "payment_settlement",
+        "account_type": "asset",
+        "journals": 665,
+        "net_debit_paise": "-10699944744"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "payment_settlement",
+        "account_type": "liability",
+        "journals": 665,
+        "net_debit_paise": "10699944744"
+      }
+    ],
+    "trial_balance": [
+      {
+        "code": "1100",
+        "name": "Cash & Bank",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "1560947143",
+        "credit_paise": "10737834078"
+      },
+      {
+        "code": "1101",
+        "name": "HDFC Bank \u2014 Hyderabad Operations (DEMO)",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "584537209",
+        "credit_paise": "1398210796"
+      },
+      {
+        "code": "1102",
+        "name": "ICICI Bank \u2014 Bengaluru Collections (DEMO)",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "250000000",
+        "credit_paise": "0"
+      },
+      {
+        "code": "1103",
+        "name": "Axis Bank \u2014 Vendor Payouts (DEMO)",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "200000000",
+        "credit_paise": "1383373427"
+      },
+      {
+        "code": "1104",
+        "name": "SBI \u2014 Statutory & Tax Escrow (DEMO)",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "100000000",
+        "credit_paise": "0"
+      },
+      {
+        "code": "1200",
+        "name": "Accounts Receivable",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "1438374376",
+        "credit_paise": "1082138043"
+      },
+      {
+        "code": "1300",
+        "name": "Input GST Receivable",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "3513691197",
+        "credit_paise": "0"
+      },
+      {
+        "code": "1500",
+        "name": "Warehouse Racking & Material Handling Equipment",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "400000000",
+        "credit_paise": "0"
+      },
+      {
+        "code": "2100",
+        "name": "Accounts Payable",
+        "account_type": "liability",
+        "normal_balance": "credit",
+        "debit_paise": "10699944744",
+        "credit_paise": "13200864458"
+      },
+      {
+        "code": "2250",
+        "name": "Unapplied Customer Cash",
+        "account_type": "liability",
+        "normal_balance": "credit",
+        "debit_paise": "32817233",
+        "credit_paise": "481367797"
+      },
+      {
+        "code": "2500",
+        "name": "Working Capital Term Loan",
+        "account_type": "liability",
+        "normal_balance": "credit",
+        "debit_paise": "0",
+        "credit_paise": "500000000"
+      },
+      {
+        "code": "3100",
+        "name": "Retained Earnings",
+        "account_type": "equity",
+        "normal_balance": "credit",
+        "debit_paise": "0",
+        "credit_paise": "1000000000"
+      },
+      {
+        "code": "3200",
+        "name": "Opening Balance Offset",
+        "account_type": "equity",
+        "normal_balance": "credit",
+        "debit_paise": "0",
+        "credit_paise": "1400000000"
+      },
+      {
+        "code": "4100",
+        "name": "Operating Revenue",
+        "account_type": "income",
+        "normal_balance": "credit",
+        "debit_paise": "2059449",
+        "credit_paise": "1433302275"
+      },
+      {
+        "code": "5110",
+        "name": "COGS \u2014 Safety Equipment",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "315547094",
+        "credit_paise": "4687756"
+      },
+      {
+        "code": "5120",
+        "name": "COGS \u2014 Electrical Accessories",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "290567577",
+        "credit_paise": "15686204"
+      },
+      {
+        "code": "5130",
+        "name": "COGS \u2014 Packaging Materials",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "319831272",
+        "credit_paise": "7385992"
+      },
+      {
+        "code": "5140",
+        "name": "COGS \u2014 Warehouse Supplies",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "310998442",
+        "credit_paise": "27454236"
+      },
+      {
+        "code": "5200",
+        "name": "Operating Expenses",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "11187173261",
+        "credit_paise": "0"
+      },
+      {
+        "code": "5210",
+        "name": "Operating Expense \u2014 Office Consumables",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "275915862",
+        "credit_paise": "18537937"
+      },
+      {
+        "code": "5220",
+        "name": "Operating Expense \u2014 IT & Software",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "327884990",
+        "credit_paise": "6178856"
+      },
+      {
+        "code": "5310",
+        "name": "Freight & Linehaul Expense",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "343294951",
+        "credit_paise": "19726475"
+      },
+      {
+        "code": "5320",
+        "name": "Warehouse Rent & Facility Maintenance",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "302052033",
+        "credit_paise": "21534028"
+      },
+      {
+        "code": "5330",
+        "name": "Professional & Legal Retainers",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "295492002",
+        "credit_paise": "13345725"
+      },
+      {
+        "code": "5410",
+        "name": "Bad Debt Write-Off",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "499248",
+        "credit_paise": "0"
+      }
+    ],
+    "memory_status": [
+      {
+        "retention_status": "pending",
+        "supersession_status": "superseded",
+        "count": 1,
+        "operation_ids": 0
+      },
+      {
+        "retention_status": "synchronized",
+        "supersession_status": "active",
+        "count": 1,
+        "operation_ids": 1
+      },
+      {
+        "retention_status": "pending",
+        "supersession_status": "active",
+        "count": 149,
+        "operation_ids": 0
+      }
+    ],
+    "document_status": [
+      {
+        "pipeline_status": "awaiting_verification",
+        "scan_status": "clean",
+        "extraction_method": "tesseract_ocr",
+        "count": 5
+      },
+      {
+        "pipeline_status": "awaiting_verification",
+        "scan_status": "clean",
+        "extraction_method": "pdfplumber",
+        "count": 9
+      },
+      {
+        "pipeline_status": "awaiting_verification",
+        "scan_status": "clean",
+        "extraction_method": "csv",
+        "count": 1
+      },
+      {
+        "pipeline_status": "completed",
+        "scan_status": "clean",
+        "extraction_method": "pdfplumber",
+        "count": 283
+      },
+      {
+        "pipeline_status": "completed",
+        "scan_status": "clean",
+        "extraction_method": "png",
+        "count": 40
+      },
+      {
+        "pipeline_status": "completed",
+        "scan_status": "clean",
+        "extraction_method": "csv",
+        "count": 41
+      },
+      {
+        "pipeline_status": "completed",
+        "scan_status": "clean",
+        "extraction_method": "jpg",
+        "count": 41
+      }
+    ],
+    "counts": {
+      "accounting_periods": 12,
+      "accounts": 102,
+      "anomaly_findings": 0,
+      "approval_decisions": 1236,
+      "approval_instances": 720,
+      "approval_steps": 2,
+      "approval_workflow_versions": 1,
+      "approval_workflows": 1,
+      "ar_credit_notes": 15,
+      "ar_invoice_lines": 4474,
+      "ar_invoices": 1500,
+      "assistant_queries": 0,
+      "audit_events": 18139,
+      "bank_accounts": 4,
+      "bank_statement_lines": 3500,
+      "bank_statements": 4,
+      "compliance_periods": 0,
+      "customer_credits": 89,
+      "customer_receipts": 1200,
+      "customers": 250,
+      "decisions": 0,
+      "delegations": 0,
+      "document_jobs": 420,
+      "document_versions": 420,
+      "documents": 420,
+      "email_deliveries": 0,
+      "evaluation_results": 0,
+      "evaluation_runs": 0,
+      "exception_cases": 180,
+      "fiscal_years": 1,
+      "goods_receipt_notes": 750,
+      "grn_items": 2996,
+      "hsn_classifications": 4,
+      "input_tax_credits": 0,
+      "invitations": 0,
+      "invoice_items": 3525,
+      "invoices": 900,
+      "journal_lines": 9842,
+      "journals": 4281,
+      "memory_bank_mappings": 1,
+      "memory_events": 151,
+      "memory_operations": 0,
+      "org_tax_registrations": 4,
+      "organization_memberships": 12,
+      "payable_adjustments": 0,
+      "payables": 720,
+      "payment_allocations": 700,
+      "payment_batches": 100,
+      "payment_exports": 95,
+      "payment_items": 700,
+      "payment_reservations": 700,
+      "po_items": 2431,
+      "policies": 1,
+      "posting_idempotency_records": 4251,
+      "proposals": 1,
+      "purchase_orders": 600,
+      "receipt_allocations": 1140,
+      "receivables": 1400,
+      "reconciliation_allocations": 1847,
+      "reconciliation_decisions": 0,
+      "reconciliation_matches": 1847,
+      "regulatory_sources": 3,
+      "reviewers": 0,
+      "sac_classifications": 4,
+      "session_families": 0,
+      "settlement_evidences": 665,
+      "tax_calculation_lines": 0,
+      "tax_calculations": 0,
+      "tax_categories": 9,
+      "tax_certificates": 0,
+      "tax_liabilities": 0,
+      "tax_rates": 28,
+      "tax_reconciliation_records": 0,
+      "tax_regimes": 3,
+      "tax_rule_versions": 16,
+      "tds_deductions": 0,
+      "vendor_bank_change_requests": 0,
+      "vendors": 120
+    }
+  },
+  "org-demo-acme-fy2627": {
+    "balance_sheet": {
+      "as_of": "2026-12-16",
+      "current_assets": [
+        {
+          "account_id": "ACC-BFA3F12C3CB3",
+          "code": "1100",
+          "name": "Cash & Bank",
+          "balance_paise": 2014136103
+        },
+        {
+          "account_id": "ACC-5F68A3FA247E",
+          "code": "1200",
+          "name": "Accounts Receivable",
+          "balance_paise": 536661409
+        },
+        {
+          "account_id": "ACC-157B5CBB7CC4",
+          "code": "1300",
+          "name": "Input GST Receivable",
+          "balance_paise": 456652309
+        },
+        {
+          "account_id": "ACC-0889EB84238F",
+          "code": "1450",
+          "name": "Security Deposits \u2014 Warehouses",
+          "balance_paise": 150000000
+        }
+      ],
+      "non_current_assets": [
+        {
+          "account_id": "ACC-2343F501BF04",
+          "code": "1500",
+          "name": "Warehouse Racking & Material Handling Equipment",
+          "balance_paise": 850000000
+        },
+        {
+          "account_id": "ACC-07C580984909",
+          "code": "1510",
+          "name": "IT Hardware & Barcode Scanners",
+          "balance_paise": 250000000
+        }
+      ],
+      "total_current_assets_paise": 3157449821,
+      "total_non_current_assets_paise": 1100000000,
+      "total_assets_paise": 4257449821,
+      "current_liabilities": [
+        {
+          "account_id": "ACC-C9E92C3D63B8",
+          "code": "2100",
+          "name": "Accounts Payable",
+          "balance_paise": 134309060
+        },
+        {
+          "account_id": "ACC-F9921E605FE7",
+          "code": "2250",
+          "name": "Unapplied Customer Cash",
+          "balance_paise": 544459870
+        }
+      ],
+      "non_current_liabilities": [
+        {
+          "account_id": "ACC-F53203275AF3",
+          "code": "2500",
+          "name": "Working Capital Term Loan",
+          "balance_paise": 1000000000
+        }
+      ],
+      "total_current_liabilities_paise": 678768930,
+      "total_non_current_liabilities_paise": 1000000000,
+      "total_liabilities_paise": 1678768930,
+      "equity": [
+        {
+          "account_id": "ACC-9A12523D23D8",
+          "code": "3100",
+          "name": "Retained Earnings",
+          "balance_paise": 1750000000
+        },
+        {
+          "account_id": "ACC-618540B87E34",
+          "code": "3300",
+          "name": "Share Capital \u2014 Paid Up",
+          "balance_paise": 1000000000
+        },
+        {
+          "account_id": "CURRENT_PERIOD_EARNINGS",
+          "code": "3999",
+          "name": "Current Period Net Profit / (Loss)",
+          "balance_paise": -171319109
+        }
+      ],
+      "total_equity_paise": 2578680891,
+      "total_liabilities_and_equity_paise": 4257449821,
+      "equation_balanced": true,
+      "equation_diff_paise": 0
+    },
+    "profit_loss": {
+      "from_date": "2026-04-01",
+      "to_date": "2026-12-16",
+      "revenue": [
+        {
+          "account_id": "ACC-CC351C91D147",
+          "code": "4100",
+          "name": "Operating Revenue",
+          "amount_paise": 3283587807
+        }
+      ],
+      "total_revenue_paise": 3283587807,
+      "direct_costs": [],
+      "total_direct_costs_paise": 0,
+      "gross_profit_paise": 3283587807,
+      "operating_expenses": [
+        {
+          "account_id": "ACC-E0D4C8E45D44",
+          "code": "5200",
+          "name": "Operating Expenses",
+          "amount_paise": 2536957261
+        },
+        {
+          "account_id": "ACC-16A52832B7F0",
+          "code": "5210",
+          "name": "Operating Expense \u2014 Office Consumables",
+          "amount_paise": 33497892
+        },
+        {
+          "account_id": "ACC-7580321CD8E6",
+          "code": "5230",
+          "name": "Rent \u2014 Warehouses & Offices",
+          "amount_paise": 177892327
+        },
+        {
+          "account_id": "ACC-93647145FABA",
+          "code": "5240",
+          "name": "Salaries & Employee Benefits",
+          "amount_paise": 467318615
+        },
+        {
+          "account_id": "ACC-16EF581F0C62",
+          "code": "5250",
+          "name": "Electricity & Utilities",
+          "amount_paise": 48238636
+        },
+        {
+          "account_id": "ACC-5A70ABBF46DB",
+          "code": "5260",
+          "name": "Internet & Telecom",
+          "amount_paise": 19370903
+        },
+        {
+          "account_id": "ACC-81ED6A3FFA56",
+          "code": "5270",
+          "name": "Insurance \u2014 Warehouse & Transit",
+          "amount_paise": 25758320
+        },
+        {
+          "account_id": "ACC-737B1B89D245",
+          "code": "5280",
+          "name": "Repairs & Maintenance",
+          "amount_paise": 29892583
+        },
+        {
+          "account_id": "ACC-4F3B08006E58",
+          "code": "5310",
+          "name": "Freight & Linehaul Expense",
+          "amount_paise": 63057946
+        },
+        {
+          "account_id": "ACC-68AB2F2F3BBB",
+          "code": "5330",
+          "name": "Professional & Legal Retainers",
+          "amount_paise": 45682539
+        },
+        {
+          "account_id": "ACC-90A8CE44167D",
+          "code": "5400",
+          "name": "Bank Charges & Fees",
+          "amount_paise": 5028410
+        },
+        {
+          "account_id": "ACC-237A3538C8EC",
+          "code": "5410",
+          "name": "Bad Debt Write-Off",
+          "amount_paise": 2211484
+        }
+      ],
+      "total_operating_expenses_paise": 3454906916,
+      "operating_profit_paise": -171319109,
+      "finance_costs": [],
+      "total_finance_costs_paise": 0,
+      "tax_expense": [],
+      "total_tax_expense_paise": 0,
+      "net_profit_paise": -171319109
+    },
+    "cash_flow": {
+      "report": "cash_flow_direct",
+      "from_date": "2026-04-01",
+      "to_date": "2026-12-16",
+      "opening_cash_paise": 0,
+      "net_operating_paise": -485863897,
+      "net_investing_paise": 2500000000,
+      "net_financing_paise": 0,
+      "net_unclassified_paise": 0,
+      "excluded_internal_transfers_paise": 0,
+      "net_cash_movement_paise": 2014136103,
+      "closing_cash_paise": 2014136103,
+      "gl_cash_balance_paise": 2014136103,
+      "reconciles_with_gl": true
+    },
+    "journal_classes": [
+      {
+        "journal_type": "manual",
+        "source_type": null,
+        "account_type": "asset",
+        "journals": 250,
+        "net_debit_paise": "-1035951323"
+      },
+      {
+        "journal_type": "manual",
+        "source_type": null,
+        "account_type": "expense",
+        "journals": 250,
+        "net_debit_paise": "1035951323"
+      },
+      {
+        "journal_type": "opening_balance",
+        "source_type": null,
+        "account_type": "asset",
+        "journals": 1,
+        "net_debit_paise": "3750000000"
+      },
+      {
+        "journal_type": "opening_balance",
+        "source_type": null,
+        "account_type": "equity",
+        "journals": 1,
+        "net_debit_paise": "-2750000000"
+      },
+      {
+        "journal_type": "opening_balance",
+        "source_type": null,
+        "account_type": "liability",
+        "journals": 1,
+        "net_debit_paise": "-1000000000"
+      },
+      {
+        "journal_type": "reversal",
+        "source_type": "journal_reversal",
+        "account_type": "asset",
+        "journals": 33,
+        "net_debit_paise": "77038230"
+      },
+      {
+        "journal_type": "reversal",
+        "source_type": "journal_reversal",
+        "account_type": "expense",
+        "journals": 12,
+        "net_debit_paise": "-120213152"
+      },
+      {
+        "journal_type": "reversal",
+        "source_type": "journal_reversal",
+        "account_type": "liability",
+        "journals": 5,
+        "net_debit_paise": "43174922"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ap_invoice",
+        "account_type": "asset",
+        "journals": 720,
+        "net_debit_paise": "456652309"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ap_invoice",
+        "account_type": "expense",
+        "journals": 720,
+        "net_debit_paise": "2536957261"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ap_invoice",
+        "account_type": "liability",
+        "journals": 720,
+        "net_debit_paise": "-2993609570"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_credit_note",
+        "account_type": "asset",
+        "journals": 10,
+        "net_debit_paise": "-2621170"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_credit_note",
+        "account_type": "income",
+        "journals": 10,
+        "net_debit_paise": "2621170"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_invoice_recognition",
+        "account_type": "asset",
+        "journals": 1440,
+        "net_debit_paise": "3286208977"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_invoice_recognition",
+        "account_type": "income",
+        "journals": 1440,
+        "net_debit_paise": "-3286208977"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_write_off",
+        "account_type": "asset",
+        "journals": 5,
+        "net_debit_paise": "-2211484"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "ar_write_off",
+        "account_type": "expense",
+        "journals": 5,
+        "net_debit_paise": "2211484"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "customer_receipt",
+        "account_type": "asset",
+        "journals": 1400,
+        "net_debit_paise": "587634792"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "customer_receipt",
+        "account_type": "liability",
+        "journals": 104,
+        "net_debit_paise": "-587634792"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "payment_settlement",
+        "account_type": "asset",
+        "journals": 1020,
+        "net_debit_paise": "-2859300510"
+      },
+      {
+        "journal_type": "source_linked",
+        "source_type": "payment_settlement",
+        "account_type": "liability",
+        "journals": 1020,
+        "net_debit_paise": "2859300510"
+      }
+    ],
+    "trial_balance": [
+      {
+        "code": "1100",
+        "name": "Cash & Bank",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "5977110955",
+        "credit_paise": "3962974852"
+      },
+      {
+        "code": "1200",
+        "name": "Accounts Receivable",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "3310757074",
+        "credit_paise": "2774095665"
+      },
+      {
+        "code": "1300",
+        "name": "Input GST Receivable",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "456652309",
+        "credit_paise": "0"
+      },
+      {
+        "code": "1450",
+        "name": "Security Deposits \u2014 Warehouses",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "150000000",
+        "credit_paise": "0"
+      },
+      {
+        "code": "1500",
+        "name": "Warehouse Racking & Material Handling Equipment",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "850000000",
+        "credit_paise": "0"
+      },
+      {
+        "code": "1510",
+        "name": "IT Hardware & Barcode Scanners",
+        "account_type": "asset",
+        "normal_balance": "debit",
+        "debit_paise": "250000000",
+        "credit_paise": "0"
+      },
+      {
+        "code": "2100",
+        "name": "Accounts Payable",
+        "account_type": "liability",
+        "normal_balance": "credit",
+        "debit_paise": "2859300510",
+        "credit_paise": "2993609570"
+      },
+      {
+        "code": "2250",
+        "name": "Unapplied Customer Cash",
+        "account_type": "liability",
+        "normal_balance": "credit",
+        "debit_paise": "43174922",
+        "credit_paise": "587634792"
+      },
+      {
+        "code": "2500",
+        "name": "Working Capital Term Loan",
+        "account_type": "liability",
+        "normal_balance": "credit",
+        "debit_paise": "0",
+        "credit_paise": "1000000000"
+      },
+      {
+        "code": "3100",
+        "name": "Retained Earnings",
+        "account_type": "equity",
+        "normal_balance": "credit",
+        "debit_paise": "0",
+        "credit_paise": "1750000000"
+      },
+      {
+        "code": "3300",
+        "name": "Share Capital \u2014 Paid Up",
+        "account_type": "equity",
+        "normal_balance": "credit",
+        "debit_paise": "0",
+        "credit_paise": "1000000000"
+      },
+      {
+        "code": "4100",
+        "name": "Operating Revenue",
+        "account_type": "income",
+        "normal_balance": "credit",
+        "debit_paise": "2621170",
+        "credit_paise": "3286208977"
+      },
+      {
+        "code": "5200",
+        "name": "Operating Expenses",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "2536957261",
+        "credit_paise": "0"
+      },
+      {
+        "code": "5210",
+        "name": "Operating Expense \u2014 Office Consumables",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "33497892",
+        "credit_paise": "0"
+      },
+      {
+        "code": "5230",
+        "name": "Rent \u2014 Warehouses & Offices",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "210150176",
+        "credit_paise": "32257849"
+      },
+      {
+        "code": "5240",
+        "name": "Salaries & Employee Benefits",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "554327082",
+        "credit_paise": "87008467"
+      },
+      {
+        "code": "5250",
+        "name": "Electricity & Utilities",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "48238636",
+        "credit_paise": "0"
+      },
+      {
+        "code": "5260",
+        "name": "Internet & Telecom",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "19370903",
+        "credit_paise": "0"
+      },
+      {
+        "code": "5270",
+        "name": "Insurance \u2014 Warehouse & Transit",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "25758320",
+        "credit_paise": "0"
+      },
+      {
+        "code": "5280",
+        "name": "Repairs & Maintenance",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "29892583",
+        "credit_paise": "0"
+      },
+      {
+        "code": "5310",
+        "name": "Freight & Linehaul Expense",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "63057946",
+        "credit_paise": "0"
+      },
+      {
+        "code": "5330",
+        "name": "Professional & Legal Retainers",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "45682539",
+        "credit_paise": "0"
+      },
+      {
+        "code": "5400",
+        "name": "Bank Charges & Fees",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "5975246",
+        "credit_paise": "946836"
+      },
+      {
+        "code": "5410",
+        "name": "Bad Debt Write-Off",
+        "account_type": "expense",
+        "normal_balance": "debit",
+        "debit_paise": "2211484",
+        "credit_paise": "0"
+      }
+    ],
+    "memory_status": [
+      {
+        "retention_status": "pending",
+        "supersession_status": "superseded",
+        "count": 1,
+        "operation_ids": 0
+      },
+      {
+        "retention_status": "synchronized",
+        "supersession_status": "active",
+        "count": 1,
+        "operation_ids": 1
+      },
+      {
+        "retention_status": "pending",
+        "supersession_status": "active",
+        "count": 149,
+        "operation_ids": 0
+      }
+    ],
+    "document_status": [
+      {
+        "pipeline_status": "awaiting_verification",
+        "scan_status": "clean",
+        "extraction_method": "tesseract_ocr",
+        "count": 5
+      },
+      {
+        "pipeline_status": "awaiting_verification",
+        "scan_status": "clean",
+        "extraction_method": "pdfplumber",
+        "count": 9
+      },
+      {
+        "pipeline_status": "awaiting_verification",
+        "scan_status": "clean",
+        "extraction_method": "csv",
+        "count": 1
+      },
+      {
+        "pipeline_status": "completed",
+        "scan_status": "clean",
+        "extraction_method": "pdfplumber",
+        "count": 283
+      },
+      {
+        "pipeline_status": "completed",
+        "scan_status": "clean",
+        "extraction_method": "png",
+        "count": 40
+      },
+      {
+        "pipeline_status": "completed",
+        "scan_status": "clean",
+        "extraction_method": "csv",
+        "count": 41
+      },
+      {
+        "pipeline_status": "completed",
+        "scan_status": "clean",
+        "extraction_method": "jpg",
+        "count": 41
+      }
+    ],
+    "counts": {
+      "accounting_periods": 12,
+      "accounts": 111,
+      "anomaly_findings": 0,
+      "approval_decisions": 973,
+      "approval_instances": 720,
+      "approval_steps": 2,
+      "approval_workflow_versions": 1,
+      "approval_workflows": 1,
+      "ar_credit_notes": 15,
+      "ar_invoice_lines": 5966,
+      "ar_invoices": 1500,
+      "assistant_queries": 0,
+      "audit_events": 19757,
+      "bank_accounts": 4,
+      "bank_statement_lines": 3800,
+      "bank_statements": 4,
+      "compliance_periods": 0,
+      "customer_credits": 104,
+      "customer_receipts": 1400,
+      "customers": 250,
+      "decisions": 0,
+      "delegations": 0,
+      "document_jobs": 420,
+      "document_versions": 420,
+      "documents": 420,
+      "email_deliveries": 0,
+      "evaluation_results": 0,
+      "evaluation_runs": 0,
+      "exception_cases": 180,
+      "fiscal_years": 1,
+      "goods_receipt_notes": 750,
+      "grn_items": 2955,
+      "hsn_classifications": 4,
+      "input_tax_credits": 0,
+      "invitations": 0,
+      "invoice_items": 3431,
+      "invoices": 900,
+      "journal_lines": 11041,
+      "journals": 4879,
+      "memory_bank_mappings": 1,
+      "memory_events": 151,
+      "memory_operations": 0,
+      "org_tax_registrations": 4,
+      "organization_memberships": 12,
+      "payable_adjustments": 0,
+      "payables": 720,
+      "payment_allocations": 1050,
+      "payment_batches": 115,
+      "payment_exports": 110,
+      "payment_items": 1050,
+      "payment_reservations": 1050,
+      "po_items": 2368,
+      "policies": 1,
+      "posting_idempotency_records": 4846,
+      "proposals": 1,
+      "purchase_orders": 600,
+      "receipt_allocations": 1330,
+      "receivables": 1440,
+      "reconciliation_allocations": 2399,
+      "reconciliation_decisions": 0,
+      "reconciliation_matches": 2399,
+      "regulatory_sources": 3,
+      "reviewers": 0,
+      "sac_classifications": 4,
+      "session_families": 0,
+      "settlement_evidences": 1020,
+      "tax_calculation_lines": 0,
+      "tax_calculations": 0,
+      "tax_categories": 9,
+      "tax_certificates": 0,
+      "tax_liabilities": 0,
+      "tax_rates": 28,
+      "tax_reconciliation_records": 0,
+      "tax_regimes": 3,
+      "tax_rule_versions": 16,
+      "tds_deductions": 0,
+      "vendor_bank_change_requests": 0,
+      "vendors": 120
+    }
+  }
+}

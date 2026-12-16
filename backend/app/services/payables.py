@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.demo import require_synthetic_demo_org
 from app.core.errors import AppError
 from app.models.entities import (
     Account,
@@ -65,6 +66,8 @@ def post_approved_invoice_to_gl(
     transaction_date: date,
     allow_synthetic_demo: bool = False,
 ) -> tuple[Payable, str]:
+    if allow_synthetic_demo:
+        require_synthetic_demo_org(org_id)
     inv = session.exec(
         select(Invoice).where(Invoice.org_id == org_id, Invoice.id == invoice_id).with_for_update()
     ).first()

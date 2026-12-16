@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     groq_model: str = Field(default="openai/gpt-oss-120b")
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173")
     demo_reset_enabled: bool = Field(default=False)
+    synthetic_demo_org_ids: str = Field(default="")
 
     # ERP-A Auth, JWT, MFA & Email settings
     jwt_secret_key: str = Field(

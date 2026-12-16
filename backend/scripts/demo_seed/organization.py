@@ -56,7 +56,11 @@ def ensure_demo_organizations(
         )
 
     if existing is None:
-        org_id = f"org-demo-{primary_slug[:18]}"
+        org_id = (
+            "org-demo-acme-fy2627"
+            if primary_slug == "acme-distribution-demo"
+            else f"org-demo-{primary_slug[:18]}"
+        )
         primary_org = Organization(
             id=org_id,
             name="Acme Distribution Pvt. Ltd. — DEMO",

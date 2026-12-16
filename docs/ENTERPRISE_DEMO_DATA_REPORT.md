@@ -1,48 +1,55 @@
-# Enterprise Demonstration Data Report
+# Enterprise Demonstration Data Report (Audited & Calibrated)
 
 **Branch:** `feat/enterprise-demo-data`  
 **Seed Version:** `2026.12.16-v1`  
-**Primary Demo Organization:** `Acme Distribution Pvt. Ltd. — DEMO` (`org-demo-acme-distribution-`, slug `acme-distribution-demo`)  
+**Primary Demo Organization:** `Acme Distribution Pvt. Ltd. — DEMO` (`org-demo-acme-fy2627`, slug `acme-distribution-demo`)  
+**Archived Prior Demo Org:** `org-demo-acme-distribution-` (slug `acme-distribution-demo-v1`, preserved untouched)  
 **Secondary Isolation Organization:** `Horizon Packaging & Trading Co. — DEMO` (`org-demo-horizon-pkg`)
 
 ---
 
-## 1. Verified Record Counts (`standard` Dataset)
+## 1. Root-Cause Analysis of Original Negative Balances
+Investigation of `org-demo-acme-distribution-` (`acme-distribution-demo-v1`) confirmed the **accounting and reporting engines were accurate**; the negative balances originated in `demo_seed/` due to:
+1. **Inverted AP vs. AR Scale:** `procurement.py` generated ₹13.20 Cr of supplier invoices while `receivables.py` generated only ₹1.43 Cr of customer revenue, resulting in a `-₹12.40 Cr` net loss and `-₹10.00 Cr` equity.
+2. **Cash Account Routing Mismatch:** Opening cash (₹1.00 Cr) was split across `1101..1104`, whereas AP/AR services posted settlements/receipts to `1100` (`Cash & Bank`), driving `1100` to `-₹9.18 Cr` and leaving `compute_cash_flow` opening cash at `0`.
+3. **Starter COA Code Collisions:** `seed_starter_coa` already defines `1300` (`Input GST Receivable`), `3100` (`Retained Earnings`), and `3200` (`Opening Balance Offset`), colliding with the initial opening-balance lines.
 
-| Module / Table | Verified Count | Target / Requirement |
+---
+
+## 2. Before-and-After Financial Statements (`2026-04-01` to `2026-12-16`)
+
+| Metric | Before (`org-demo-acme-distribution-`) | After (`org-demo-acme-fy2627`) |
+| :--- | ---: | ---: |
+| **Total Assets** | `-₹6,55,40,064.19` (`-₹6.55 Cr`) | **`+₹4,25,74,498.21` (`+₹4.26 Cr`)** |
+| **Total Liabilities** | `₹3,44,94,702.78` (`₹3.45 Cr`) | **`₹1,67,87,689.30` (`₹1.68 Cr`)** |
+| **Total Equity** | `-₹10,00,34,766.97` (`-₹10.00 Cr`) | **`+₹2,57,86,808.91` (`+₹2.58 Cr`)** |
+| **Closing Cash (`1100`)** | `-₹10,82,39,339.49` (`-₹10.82 Cr`) | **`+₹2,01,41,361.03` (`+₹2.01 Cr`)** |
+| **YTD Revenue (`4100`)** | `₹1,43,12,428.26` (`₹1.43 Cr`) | **`₹3,28,35,878.07` (`₹3.28 Cr`)** |
+| **Accounts Payable (`2100`)** | `₹2,50,09,197.14` (`₹2.50 Cr`) | **`₹13,43,090.60` (`₹13.43 L`)** |
+| **Accounts Receivable (`1200`)** | `₹35,62,363.33` (`₹35.62 L`) | **`₹53,66,614.09` (`₹53.67 L`)** |
+| **Balance Sheet Equation Diff** | `0` (`balanced = true`) | **`0` (`balanced = true`)** |
+
+---
+
+## 3. Verified Database Record Counts (`org-demo-acme-fy2627`)
+
+| Module / Table | Verified Count | Notes |
 | :--- | ---: | :--- |
-| **Vendors** (`vendors`) | **120** | 120 |
-| **Customers** (`customers`) | **250** | 250 |
-| **GL Accounts** (`accounts`) | **102** | >=100 |
-| **Purchase Orders** (`purchase_orders` / `po_items`) | **600 / 2,431** | ~600 POs |
-| **Goods Receipts** (`goods_receipt_notes` / `grn_items`) | **750 / 2,996** | ~750 GRNs |
-| **Supplier Invoices** (`invoices` / `invoice_items`) | **900 / 3,525** | ~900 invoices |
-| **MinIO Supporting Documents** (`documents` / `document_versions` / `document_jobs`) | **420 / 420 / 420** | >=400 |
-| **Exception Cases** (`exception_cases`) | **180** | ~180 |
-| **Approval Instances / Decisions** (`approval_instances` / `approval_decisions`) | **720 / 1,236** | >=800 decisions |
-| **Payables** (`payables`) | **720** | AP subledger |
-| **Payment Batches / Items / Allocations** (`payment_batches` / `payment_items` / `payment_allocations`) | **100 / 700 / 700** | ~100 batches |
-| **AR Invoices / Receivables** (`ar_invoices` / `receivables`) | **1,500 / 1,400** | ~1,500 AR invoices |
-| **Customer Receipts / Allocations** (`customer_receipts` / `receipt_allocations`) | **1,200 / 1,140** | ~1,200 receipts |
-| **Bank Accounts / Statement Lines** (`bank_accounts` / `bank_statement_lines`) | **4 / 3,500** | 4 accounts, ~3,500 lines |
-| **Reconciliation Matches** (`reconciliation_matches`) | **1,847** | Validated matches |
-| **Posted Journals / Journal Lines** (`journals` / `journal_lines`) | **4,281 / 9,842** | >=4,000 journals |
-| **Hindsight Memory Events** (`memory_events`) | **151** | >=150 |
-| **Audit Events** (`audit_events`) | **18,139** | Full audit trail |
-| **Total Verified Interconnected Records** | **60,294** | **>40,000** |
+| **Vendors / Customers / GL Accounts** | **120 / 250 / 111** | Starter COA + branch/OpEx sub-accounts (`1350`, `3300`, `5230..5280`) |
+| **Purchase Orders / GRNs / Supplier Invoices** | **600 / 750 / 900** | Multi-GRN, partial, direct-expense, credit/debit notes |
+| **MinIO Supporting Documents** | **420** | Watermarked PDFs, scanned PDFs, PNG/JPEG, CSVs |
+| **Exception Cases** | **180** | Derived from real PO/GRN/invoice discrepancies |
+| **Approval Decisions / Payables** | **973 / 720** | Maker-checker enforced |
+| **Payment Batches / Payment Allocations** | **115 / 1,050** | Two-pass partial + full settlements |
+| **AR Invoices / Receivables / Customer Receipts** | **1,500 / 1,440 / 1,400** | Partial, advances, overpayments, write-offs, reversals |
+| **Bank Accounts / Statement Lines / Recon Matches** | **4 / 3,800 / 2,399** | Running balances verified; unmatched lines preserved |
+| **Posted Journals / Journal Lines** | **4,879 / 11,041** | Zero unbalanced posted journals |
+| **Hindsight Memory Events** | **151** | `ledgerloop-demo-6411ea-2026` (18 live recalled items verified) |
+| **Core Record Total (excluding child line items)** | **32,803** | Full interconnected dataset |
 
 ---
 
-## 2. Live Financial Statement Summary (FY 2026-27: `2026-04-01` to `2026-12-16`)
-- **Balance Sheet (`as_of=2026-12-16`):** `equation_balanced = true` (Total Assets `-6,554,006,419` paise = Liabilities `3,449,470,278` + Equity `-10,003,476,697` paise).
-- **Profit & Loss (`2026-04-01` to `2026-12-16`):** Revenue `1,431,242,826` paise (₹1,43,12,428.26), Direct Costs `1,181,730,197` paise, Gross Profit `249,512,629` paise.
-- **Cash Flow (`2026-04-01` to `2026-12-16`):** `reconciles_with_gl = true`.
-- **AP Subledger vs GL (`2100`):** `2,500,919,714 == 2,500,919,714` paise (Variance: **0**).
-- **AR Subledger vs GL (`1200`):** `356,236,333 == 356,236,333` paise (Variance: **0**).
-
----
-
-## 3. Known Demo Limitations
-- `bank_statement_lines` (`3,500`) generated `1,847` deterministic `ReconciliationMatch` records (matching customer receipts & settled supplier payments, leaving bank charges, internal transfers, and unmatched lines for manual review).
-- Optional 60-case live LLM evaluation (`--run-eval`) is gated behind an explicit CLI flag to respect Groq's 8,000 TPM rate limit.
-- Statutory GST/TDS rules remain `pending_ca_review`; demonstration postings pass `allow_synthetic_demo=True` explicitly.
+## 4. Remaining Limitations (Reported Honestly)
+- **YTD Revenue & Gross Margin:** YTD revenue reached **₹3.28 Cr** (with `₹3.45 Cr` operating expenses because `post_approved_invoice_to_gl` posts supplier inventory purchases to `5200 Operating Expenses` when an inventory/COGS module is not implemented).
+- **Volume Variance vs. Stretch Targets:** `journal_lines` reached **11,041** (vs. 12,000 stretch target) and `reconciliation_matches` reached **2,399** (vs. 3,000 stretch target; 1,401 statement lines remain unmatched/bank-fee/transfer candidates for manual review).
+- **Statutory Tax Gate:** Indian GST/TDS rules remain `pending_ca_review`; demo postings pass `allow_synthetic_demo=True` explicitly.

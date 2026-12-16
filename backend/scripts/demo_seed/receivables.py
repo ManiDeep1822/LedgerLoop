@@ -64,12 +64,12 @@ def ensure_receivables(
         cust = rng.choice(customers)
         inv_dt = _pick_date(rng, uci_profile)
         due_dt = inv_dt + timedelta(days=cust.payment_terms_days)
-        chosen = rng.sample(skus, k=rng.choice([2, 3, 4]))
+        chosen = rng.sample(skus, k=rng.choice([3, 4, 5]))
         items = [
             {
                 "description": s["description"],
-                "quantity": rng.choice([3, 5, 10, 15, 20]),
-                "unit_price_paise": int(s["base_price_paise"] * rng.uniform(1.15, 1.35)),
+                "qty": rng.choice([8, 12, 15, 20, 25]),
+                "unit_price_paise": int(s["base_price_paise"] * rng.uniform(1.8, 2.6)),
                 "discount_paise": 0,
             }
             for s in chosen
@@ -90,13 +90,13 @@ def ensure_receivables(
         )
         ar_invs.append(ar_inv)
 
-        # Leave ~5% in draft/approved for UI queues
-        if idx % 20 == 0:
+        # Leave ~4% in draft/approved for UI queues
+        if idx % 25 == 0:
             continue
         approve_ar_invoice(
             session, org_id=org_id, ar_invoice_id=ar_inv.id, approver_user_id=checker_user_id
         )
-        if idx % 30 == 0:
+        if idx % 50 == 0:
             continue
         period = _period_for_date(periods, inv_dt)
         recognize_ar_invoice_revenue(

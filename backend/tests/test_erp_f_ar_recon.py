@@ -89,6 +89,7 @@ def _register_and_mfa(client: TestClient, email: str, org_name: str) -> dict:
         },
     )
     assert res.status_code in (200, 201), res.text
+    get_settings().synthetic_demo_org_ids += "," + res.json()["organization"]["id"]
     csrf = client.cookies.get("ll_csrf_token") or ""
     setup = client.post("/api/v1/auth/mfa/setup", headers={"X-CSRF-Token": csrf})
     assert setup.status_code == 200

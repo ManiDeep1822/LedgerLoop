@@ -710,6 +710,12 @@ def test_erp_d_step0_first_time_concurrent_tds_and_ca_review_gate(pg_client):
                 s, org_id=org_id, calc=calc, allow_synthetic_demo=False
             )
         assert exc.value.code == "CA_REVIEW_REQUIRED"
+        with pytest.raises(Exception) as denied:
+            ensure_tax_rule_authorized_for_posting(
+                s, org_id=org_id, calc=calc, allow_synthetic_demo=True
+            )
+        assert denied.value.code == "SYNTHETIC_DEMO_NOT_AUTHORIZED"
+        get_settings().synthetic_demo_org_ids += "," + org_id
         ensure_tax_rule_authorized_for_posting(
             s, org_id=org_id, calc=calc, allow_synthetic_demo=True
         )

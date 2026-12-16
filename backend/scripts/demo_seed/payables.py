@@ -113,70 +113,75 @@ def ensure_payables_and_payments(
     session.commit()
     set_tenant_context(session, org_id)
 
-    # Group eligible payables into ~target_batches payment batches (incl. partial payments)
-    eligible = [
-        p for p in payables if p.outstanding_paise > 0 and p.status in ("open", "partially_paid")
-    ]
+    # Group eligible payables into ~target_batches payment batches (2 passes)
     batches: list[PaymentBatch] = list(existing_batches)
-    per_batch = max(1, min(12, len(eligible) // max(1, target_batches)))
-    cursor = 0
-    b_num = len(batches)
-
     docs = session.exec(select(Document).where(Document.org_id == org_id).limit(50)).all()
-    while b_num < target_batches and cursor < len(eligible):
-        b_num += 1
-        chunk = eligible[cursor : cursor + per_batch]
-        cursor += per_batch
-        items_payload = []
-        for p_idx, p in enumerate(chunk):
-            # 25% partial payments, 75% full payments
-            amt = (
-                max(100, p.outstanding_paise // 2)
-                if (p_idx % 4 == 0 and p.outstanding_paise > 1000)
-                else p.outstanding_paise
-            )
-            items_payload.append({"payable_id": p.id, "amount_paise": amt})
-        batch, batch_items = create_payment_batch(
-            session,
-            org_id=org_id,
-            maker_user_id=clerk_user_id,
-            currency="INR",
-            items=items_payload,
-        )
-        batches.append(batch)
-        # Keep last 5% in draft/authorized for pending workflow queues
-        if b_num > int(target_batches * 0.95):
-            continue
-        submit_payment_batch(session, org_id=org_id, batch_id=batch.id, actor_user_id=clerk_user_id)
-        authorize_payment_batch(
-            session, org_id=org_id, batch_id=batch.id, checker_user_id=checker_user_id
-        )
-        export_payment_batch_csv(
-            session, org_id=org_id, batch_id=batch.id, actor_user_id=clerk_user_id
-        )
-        settle_dt = min(date(2026, 12, 16), chunk[0].due_date + timedelta(days=rng.randint(-3, 5)))
-        if settle_dt < date(2026, 4, 1):
-            settle_dt = date(2026, 4, 15)
-        period = _period_for_date(periods, settle_dt)
-        for it_idx, item in enumerate(batch_items, start=1):
-            record_settlement_evidence(
+    b_num = len(batches)
+    for pass_num in (1, 2):
+        eligible = [
+            p
+            for p in payables
+            if p.outstanding_paise > 0 and p.status in ("open", "partially_paid")
+        ]
+        if not eligible:
+            break
+        per_batch = max(1, min(14, len(eligible) // max(1, target_batches // 2)))
+        cursor = 0
+        while b_num < target_batches and cursor < len(eligible):
+            b_num += 1
+            chunk = eligible[cursor : cursor + per_batch]
+            cursor += per_batch
+            items_payload = []
+            for p_idx, p in enumerate(chunk):
+                if pass_num == 1 and p_idx % 2 == 0 and p.outstanding_paise > 1000:
+                    amt = max(100, p.outstanding_paise // 2)
+                else:
+                    amt = p.outstanding_paise
+                items_payload.append({"payable_id": p.id, "amount_paise": amt})
+            batch, batch_items = create_payment_batch(
                 session,
                 org_id=org_id,
-                batch_id=batch.id,
-                payment_item_id=item.id,
-                verifier_user_id=admin_user_id,
-                settlement_date=settle_dt,
-                utr_reference=f"UTRDEMO{b_num:04d}{it_idx:03d}",
-                confirmed_amount_paise=item.allocated_paise,
-                period_id=period.id,
-                status="verified",
-                evidence_note="Synthetic bank confirmation [DEMO]",
-                evidence_document_id=docs[(b_num - 1) % len(docs)].id if docs else None,
-                evidence_type="bank_confirmation" if docs else "utr_advice",
+                maker_user_id=clerk_user_id,
+                currency="INR",
+                items=items_payload,
             )
-        if b_num % 10 == 0:
-            session.commit()
-            set_tenant_context(session, org_id)
+            batches.append(batch)
+            if b_num > int(target_batches * 0.96):
+                continue
+            submit_payment_batch(
+                session, org_id=org_id, batch_id=batch.id, actor_user_id=clerk_user_id
+            )
+            authorize_payment_batch(
+                session, org_id=org_id, batch_id=batch.id, checker_user_id=checker_user_id
+            )
+            export_payment_batch_csv(
+                session, org_id=org_id, batch_id=batch.id, actor_user_id=clerk_user_id
+            )
+            settle_dt = min(
+                date(2026, 12, 16), chunk[0].due_date + timedelta(days=rng.randint(-3, 5))
+            )
+            if settle_dt < date(2026, 4, 1):
+                settle_dt = date(2026, 4, 15)
+            period = _period_for_date(periods, settle_dt)
+            for it_idx, item in enumerate(batch_items, start=1):
+                record_settlement_evidence(
+                    session,
+                    org_id=org_id,
+                    batch_id=batch.id,
+                    payment_item_id=item.id,
+                    verifier_user_id=admin_user_id,
+                    settlement_date=settle_dt,
+                    utr_reference=f"UTRDEMO{b_num:04d}{it_idx:03d}",
+                    confirmed_amount_paise=item.allocated_paise,
+                    period_id=period.id,
+                    status="verified",
+                    evidence_note="Synthetic bank confirmation [DEMO]",
+                    evidence_document_id=docs[(b_num - 1) % len(docs)].id if docs else None,
+                    evidence_type="bank_confirmation" if docs else "utr_advice",
+                )
+            if b_num % 10 == 0:
+                session.commit()
+                set_tenant_context(session, org_id)
 
     session.commit()
     set_tenant_context(session, org_id)
