@@ -481,6 +481,22 @@ def test_erp_f_multi_invoice_receipt_overpayment_credit_note_and_reversal(pg_cli
         },
     ).json()
     cid = cust["id"]
+    from app.services.tax import compute_gstin_check_digit
+
+    org_gstin = "27BBBCD5678G1Z" + compute_gstin_check_digit("27BBBCD5678G1Z")
+    r_reg = client.post(
+        "/api/v1/tax/registrations",
+        headers={"X-CSRF-Token": csrf},
+        json={
+            "location_name": "HQ",
+            "gstin": org_gstin,
+            "pan_masked": "******678G",
+            "is_primary": True,
+        },
+    )
+    assert r_reg.status_code == 200, r_reg.text
+    r_boot = client.post("/api/v1/tax/rules/bootstrap", headers={"X-CSRF-Token": csrf})
+    assert r_boot.status_code == 200, r_boot.text
 
     # Create 2 invoices of Rs 2,000 each (200,000 paise)
     rec_ids = []
@@ -493,16 +509,24 @@ def test_erp_f_multi_invoice_receipt_overpayment_credit_note_and_reversal(pg_cli
                 "invoice_number": num,
                 "invoice_date": "2026-04-05",
                 "due_date": "2026-05-05",
+                "hsn_sac_code": "4901",
+                "place_of_supply_state": "27",
                 "items": [
                     {"line_ref": "10", "description": "Consulting", "unit_price_paise": 200000}
                 ],
             },
         ).json()
+        get_settings().synthetic_demo_org_ids += f",{cust['org_id']}"
+        client.post(
+            f"/api/v1/ar/invoices/{inv['id']}/compute-tax",
+            headers={"X-CSRF-Token": csrf},
+            json={"allow_synthetic_demo": True},
+        )
         client.post(f"/api/v1/ar/invoices/{inv['id']}/approve", headers={"X-CSRF-Token": csrf})
         rec = client.post(
             f"/api/v1/ar/invoices/{inv['id']}/recognize-revenue",
             headers={"X-CSRF-Token": csrf},
-            json={"period_id": period_id},
+            json={"period_id": period_id, "allow_synthetic_demo": True},
         ).json()
         rec_ids.append(rec["receivable_id"])
 

@@ -143,6 +143,22 @@ def test_erp_f_step0_concurrent_receipt_auth_and_live_hindsight_recon(pg_client)
         headers={"X-CSRF-Token": csrf},
         json={"customer_code": "C-STEP0F", "legal_name": "Step0F Buyer"},
     ).json()
+    from app.services.tax import compute_gstin_check_digit
+
+    org_gstin = "27BBBCD5678G1Z" + compute_gstin_check_digit("27BBBCD5678G1Z")
+    r_reg = client.post(
+        "/api/v1/tax/registrations",
+        headers={"X-CSRF-Token": csrf},
+        json={
+            "location_name": "HQ",
+            "gstin": org_gstin,
+            "pan_masked": "******678G",
+            "is_primary": True,
+        },
+    )
+    assert r_reg.status_code == 200, r_reg.text
+    r_boot = client.post("/api/v1/tax/rules/bootstrap", headers={"X-CSRF-Token": csrf})
+    assert r_boot.status_code == 200, r_boot.text
     inv = client.post(
         "/api/v1/ar/invoices",
         headers={"X-CSRF-Token": csrf},
@@ -151,14 +167,22 @@ def test_erp_f_step0_concurrent_receipt_auth_and_live_hindsight_recon(pg_client)
             "invoice_number": "AR-STEP0F-1",
             "invoice_date": "2026-04-05",
             "due_date": "2026-05-05",
+            "hsn_sac_code": "4901",
+            "place_of_supply_state": "27",
             "items": [{"line_ref": "10", "description": "SaaS", "unit_price_paise": 100000}],
         },
     ).json()
+    get_settings().synthetic_demo_org_ids += f",{org_id}"
+    client.post(
+        f"/api/v1/ar/invoices/{inv['id']}/compute-tax",
+        headers={"X-CSRF-Token": csrf},
+        json={"allow_synthetic_demo": True},
+    )
     client.post(f"/api/v1/ar/invoices/{inv['id']}/approve", headers={"X-CSRF-Token": csrf})
     rec = client.post(
         f"/api/v1/ar/invoices/{inv['id']}/recognize-revenue",
         headers={"X-CSRF-Token": csrf},
-        json={"period_id": period_id},
+        json={"period_id": period_id, "allow_synthetic_demo": True},
     ).json()
     rcpt = client.post(
         "/api/v1/ar/receipts",
@@ -261,12 +285,19 @@ def test_erp_f_step0_concurrent_receipt_auth_and_live_hindsight_recon(pg_client)
     assert conf.status_code == 200, conf.text
     adapter = HindsightAdapter(get_settings())
     if adapter.is_configured:
+        import time
+
         assert conf.json()["hindsight_memory_id"] is not None
-        with Session(engine) as s:
-            set_tenant_context(s, org_id)
-            _ = get_tenant_bank_id(s, org_id)
-            precs = recall_reconciliation_precedents(
-                s, org_id=org_id, description="NEFT Axis SMS Fee", amount_paise=2500
-            )
-            assert len(precs) >= 1
-            assert date(2026, 4, 9).isoformat()
+        precs = []
+        for _ in range(8):
+            with Session(engine) as s:
+                set_tenant_context(s, org_id)
+                _ = get_tenant_bank_id(s, org_id)
+                precs = recall_reconciliation_precedents(
+                    s, org_id=org_id, description="NEFT Axis SMS Fee", amount_paise=2500
+                )
+            if precs:
+                break
+            time.sleep(2.0)
+        assert len(precs) >= 1
+    assert date(2026, 4, 9).isoformat()
