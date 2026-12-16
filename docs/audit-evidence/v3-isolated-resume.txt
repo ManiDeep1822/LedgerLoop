@@ -1,0 +1,19 @@
+Verified trade lots through 20/180
+Verified trade lots through 40/180
+Verified trade lots through 60/180
+Verified trade lots through 80/180
+Verified trade lots through 100/180
+Verified trade lots through 120/180
+Verified trade lots through 140/180
+Verified trade lots through 160/180
+Verified trade lots through 180/180
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "D:\HackwithHyderabad 4.0\backend\scripts\seed_demo_v3.py", line 809, in <module>
+    main()
+  File "D:\HackwithHyderabad 4.0\backend\scripts\seed_demo_v3.py", line 791, in main
+    demo.bank_statement()
+  File "D:\HackwithHyderabad 4.0\backend\scripts\seed_demo_v3.py", line 555, in bank_statement
+    raise RuntimeError("Model creates unfunded cash outflow")
+RuntimeError: Model creates unfunded cash outflow

@@ -1,0 +1,182 @@
+Verified trade lots through 20/180
+Verified trade lots through 40/180
+Verified trade lots through 60/180
+Verified trade lots through 80/180
+Verified trade lots through 100/180
+Verified trade lots through 120/180
+Verified trade lots through 140/180
+Verified trade lots through 160/180
+Verified trade lots through 180/180
+{
+  "version": "2026.12.16-v3",
+  "org_id": "org-demo-acme-v3",
+  "balance_sheet": {
+    "as_of": "2026-12-16",
+    "current_assets": [
+      {
+        "account_id": "ACC-93DBC5FC0CC7",
+        "code": "1100",
+        "name": "Cash & Bank",
+        "balance_paise": 3757335000
+      },
+      {
+        "account_id": "ACC-831D20F9C3D8",
+        "code": "1200",
+        "name": "Accounts Receivable",
+        "balance_paise": 1904225000
+      },
+      {
+        "account_id": "ACC-E4738D6FF487",
+        "code": "1300",
+        "name": "Input GST Receivable",
+        "balance_paise": 1620000000
+      },
+      {
+        "account_id": "ACC-EF5E44BBAE77",
+        "code": "1450",
+        "name": "Security Deposits \u2014 Warehouses",
+        "balance_paise": 150000000
+      }
+    ],
+    "non_current_assets": [
+      {
+        "account_id": "ACC-A8E5F63C6BBD",
+        "code": "1500",
+        "name": "Warehouse Racking & Material Handling Equipment",
+        "balance_paise": 850000000
+      },
+      {
+        "account_id": "ACC-332D6E62257B",
+        "code": "1510",
+        "name": "IT Hardware & Barcode Scanners",
+        "balance_paise": 250000000
+      }
+    ],
+    "total_current_assets_paise": 7431560000,
+    "total_non_current_assets_paise": 1100000000,
+    "total_assets_paise": 8531560000,
+    "current_liabilities": [
+      {
+        "account_id": "ACC-4B7A4BCFACC7",
+        "code": "2100",
+        "name": "Accounts Payable",
+        "balance_paise": 1406560000
+      },
+      {
+        "account_id": "ACC-59B6C0154CCF",
+        "code": "2200",
+        "name": "Output GST Payable",
+        "balance_paise": 2025000000
+      }
+    ],
+    "non_current_liabilities": [
+      {
+        "account_id": "ACC-9851596776A3",
+        "code": "2500",
+        "name": "Working Capital Term Loan",
+        "balance_paise": 1000000000
+      }
+    ],
+    "total_current_liabilities_paise": 3431560000,
+    "total_non_current_liabilities_paise": 1000000000,
+    "total_liabilities_paise": 4431560000,
+    "equity": [
+      {
+        "account_id": "ACC-12CA904569F2",
+        "code": "3100",
+        "name": "Retained Earnings",
+        "balance_paise": 1750000000
+      },
+      {
+        "account_id": "ACC-66510C31066A",
+        "code": "3300",
+        "name": "Share Capital \u2014 Paid Up",
+        "balance_paise": 1000000000
+      },
+      {
+        "account_id": "CURRENT_PERIOD_EARNINGS",
+        "code": "3999",
+        "name": "Current Period Net Profit / (Loss)",
+        "balance_paise": 1350000000
+      }
+    ],
+    "total_equity_paise": 4100000000,
+    "total_liabilities_and_equity_paise": 8531560000,
+    "equation_balanced": true,
+    "equation_diff_paise": 0
+  },
+  "profit_loss": {
+    "from_date": "2026-04-01",
+    "to_date": "2026-12-16",
+    "revenue": [
+      {
+        "account_id": "ACC-F3CB6C57E0F9",
+        "code": "4100",
+        "name": "Operating Revenue",
+        "amount_paise": 11250000000
+      }
+    ],
+    "total_revenue_paise": 11250000000,
+    "direct_costs": [
+      {
+        "account_id": "ACC-DD3F73150387",
+        "code": "5190",
+        "name": "Direct cost - fulfilled IT hardware lots",
+        "amount_paise": 9000000000
+      }
+    ],
+    "total_direct_costs_paise": 9000000000,
+    "gross_profit_paise": 2250000000,
+    "operating_expenses": [
+      {
+        "account_id": "ACC-4EA981813102",
+        "code": "5230",
+        "name": "Rent \u2014 Warehouses & Offices",
+        "amount_paise": 180000000
+      },
+      {
+        "account_id": "ACC-74A9127823EF",
+        "code": "5240",
+        "name": "Salaries & Employee Benefits",
+        "amount_paise": 450000000
+      },
+      {
+        "account_id": "ACC-EB2F08BFF9A9",
+        "code": "5250",
+        "name": "Electricity & Utilities",
+        "amount_paise": 45000000
+      },
+      {
+        "account_id": "ACC-8DEBD6471C12",
+        "code": "5270",
+        "name": "Insurance \u2014 Warehouse & Transit",
+        "amount_paise": 45000000
+      },
+      {
+        "account_id": "ACC-0A29644E7FA1",
+        "code": "5280",
+        "name": "Repairs & Maintenance",
+        "amount_paise": 45000000
+      },
+      {
+        "account_id": "ACC-07B2BE124EF8",
+        "code": "5310",
+        "name": "Freight & Linehaul Expense",
+        "amount_paise": 90000000
+      },
+      {
+        "account_id": "ACC-C729C70D1F25",
+        "code": "5330",
+        "name": "Professional & Legal Retainers",
+        "amount_paise": 45000000
+      }
+    ],
+    "total_operating_expenses_paise": 900000000,
+    "operating_profit_paise": 1350000000,
+    "finance_costs": [],
+    "total_finance_costs_paise": 0,
+    "tax_expense": [],
+    "total_tax_expense_paise": 0,
+    "net_profit_paise": 1350000000
+  }
+}

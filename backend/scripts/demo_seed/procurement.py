@@ -86,8 +86,8 @@ def ensure_procurement_and_exceptions(
         subtotal = 0
         items: list[POItem] = []
         for l_idx, sku in enumerate(chosen_skus, start=1):
-            qty = rng.choice([2, 4, 5, 10, 12, 20, 24, 30])
-            price = int(sku["base_price_paise"] * rng.uniform(0.95, 1.08))
+            qty = rng.choice([2, 3, 4, 5, 6, 8, 10])
+            price = min(4500_00, int(sku["base_price_paise"] * rng.uniform(0.95, 1.08)))
             subtotal += qty * price
             items.append(
                 POItem(
@@ -239,7 +239,13 @@ def ensure_procurement_and_exceptions(
         if not p_items:
             chosen = rng.sample(skus, k=rng.choice([2, 3]))
             line_specs = [
-                (f"L{k}", s["description"], rng.choice([2, 5, 10]), s["base_price_paise"], 0)
+                (
+                    f"L{k}",
+                    s["description"],
+                    rng.choice([2, 4, 6]),
+                    min(4500_00, s["base_price_paise"]),
+                    0,
+                )
                 for k, s in enumerate(chosen, start=1)
             ]
         else:

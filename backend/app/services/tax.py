@@ -10,6 +10,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.demo import require_synthetic_demo_org
 from app.core.errors import AppError
 from app.models.entities import (
     AuditEvent,
@@ -1594,6 +1595,7 @@ def ensure_tax_rule_authorized_for_posting(
             "Unsupported tax calculation requires specialist review before financial posting.",
         )
     if allow_synthetic_demo:
+        require_synthetic_demo_org(org_id)
         return
     if calc.rule_version_id:
         rv = session.exec(

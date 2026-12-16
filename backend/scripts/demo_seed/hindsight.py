@@ -86,8 +86,8 @@ def ensure_hindsight_memories(
         exc = exceptions[(idx - 1) % len(exceptions)] if exceptions else None
         hindsight_mid = None
 
-        # Retain a focused batch (<= 20) to Hindsight Cloud when opted in (quota-safe)
-        if with_external_ai and hs.is_configured and idx <= 20:
+        # Retain a focused batch (<= 25) to Hindsight Cloud when opted in (quota-safe)
+        if with_external_ai and hs.is_configured and idx <= 25:
             res = hs.retain_resolution(
                 bank_id=bank_id,
                 document_id=f"demo-mem-{org_id}-{idx:04d}",
@@ -106,7 +106,7 @@ def ensure_hindsight_memories(
                 },
                 retain_async=False,
             )
-            if getattr(res, "ok", False):
+            if getattr(res, "success", getattr(res, "ok", False)):
                 retained_live += 1
                 hindsight_mid = getattr(res, "memory_id", None)
 

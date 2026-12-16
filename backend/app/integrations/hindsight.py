@@ -201,10 +201,15 @@ class HindsightAdapter:
             client = self._get_client()
             raw_results: list = []
             if vendor_id:
+                vendor_tags = (
+                    [f"vendor:{vendor_id}", f"type:{exception_type}"]
+                    if exception_type
+                    else [f"vendor:{vendor_id}"]
+                )
                 vendor_resp = client.recall(
                     bank_id=bank_id,
                     query=query,
-                    tags=[f"vendor:{vendor_id}"],
+                    tags=vendor_tags,
                     tags_match="all",
                     budget="mid",
                 )

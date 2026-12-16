@@ -1,0 +1,62 @@
+{
+  "seed_version": "2026.12.16-v1",
+  "size": "standard",
+  "completed_at": "2026-12-16T07:34:06.925465+00:00",
+  "org_id": "org-demo-acme-fy2627",
+  "hindsight": {
+    "memory_events": 150,
+    "hindsight_retained": 0,
+    "live_cycle": "completed:PROP-2C84F88579:request_information"
+  },
+  "eval": null,
+  "validation": {
+    "org_id": "org-demo-acme-fy2627",
+    "passed": true,
+    "total_core_records": 32803,
+    "counts": {
+      "vendors": 120,
+      "customers": 250,
+      "accounts": 111,
+      "purchase_orders": 600,
+      "goods_receipt_notes": 750,
+      "supplier_invoices": 900,
+      "documents": 420,
+      "exception_cases": 180,
+      "approval_decisions": 973,
+      "payables": 720,
+      "payment_batches": 115,
+      "payment_allocations": 1050,
+      "ar_invoices": 1500,
+      "receivables": 1440,
+      "customer_receipts": 1400,
+      "bank_accounts": 4,
+      "bank_statement_lines": 3800,
+      "reconciliation_matches": 2399,
+      "journals": 4879,
+      "journal_lines": 11041,
+      "memory_events": 151
+    },
+    "integrity": {
+      "org_id": "org-demo-acme-fy2627",
+      "checked_at": "2026-12-16T07:34:06.851288+00:00",
+      "all_passed": true,
+      "checks": {
+        "posted_journals_balanced": true,
+        "balance_sheet_equation_balanced": true,
+        "cash_flow_gl_reconciled": true,
+        "ap_subledger_matches_gl": true,
+        "ar_subledger_matches_gl": true
+      },
+      "details": {
+        "posted_journal_count": 4879,
+        "unbalanced_journal_ids": [],
+        "ap_subledger_paise": 134309060,
+        "ap_gl_paise": 134309060,
+        "ar_subledger_paise": 536661409,
+        "ar_gl_paise": 536661409
+      }
+    },
+    "minio_sample_verified": true,
+    "cross_tenant_leaks": 0
+  }
+}

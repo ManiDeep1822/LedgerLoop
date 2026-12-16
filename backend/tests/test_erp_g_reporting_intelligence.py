@@ -180,6 +180,22 @@ def test_erp_g_financial_statements_cash_flow_ratios_and_isolation(pg_client):
         headers={"X-CSRF-Token": csrf},
         json={"customer_code": "C-G1", "legal_name": "G Buyer"},
     ).json()
+    from app.services.tax import compute_gstin_check_digit
+
+    org_gstin = "27BBBCD5678G1Z" + compute_gstin_check_digit("27BBBCD5678G1Z")
+    r_reg = client.post(
+        "/api/v1/tax/registrations",
+        headers={"X-CSRF-Token": csrf},
+        json={
+            "location_name": "HQ",
+            "gstin": org_gstin,
+            "pan_masked": "******678G",
+            "is_primary": True,
+        },
+    )
+    assert r_reg.status_code == 200, r_reg.text
+    r_boot = client.post("/api/v1/tax/rules/bootstrap", headers={"X-CSRF-Token": csrf})
+    assert r_boot.status_code == 200, r_boot.text
     ar_inv = client.post(
         "/api/v1/ar/invoices",
         headers={"X-CSRF-Token": csrf},
@@ -188,15 +204,30 @@ def test_erp_g_financial_statements_cash_flow_ratios_and_isolation(pg_client):
             "invoice_number": "AR-G-001",
             "invoice_date": "2026-04-05",
             "due_date": "2026-04-06",
+            "hsn_sac_code": "4901",
+            "place_of_supply_state": "27",
             "items": [{"line_ref": "10", "description": "SaaS", "unit_price_paise": 500000}],
         },
     ).json()
-    client.post(f"/api/v1/ar/invoices/{ar_inv['id']}/approve", headers={"X-CSRF-Token": csrf})
-    rec = client.post(
+    get_settings().synthetic_demo_org_ids += f",{org_id}"
+    calc = client.post(
+        f"/api/v1/ar/invoices/{ar_inv['id']}/compute-tax",
+        headers={"X-CSRF-Token": csrf},
+        json={"allow_synthetic_demo": True},
+    )
+    assert calc.status_code == 200, calc.text
+    app_resp = client.post(
+        f"/api/v1/ar/invoices/{ar_inv['id']}/approve",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert app_resp.status_code == 200, app_resp.text
+    rec_resp = client.post(
         f"/api/v1/ar/invoices/{ar_inv['id']}/recognize-revenue",
         headers={"X-CSRF-Token": csrf},
-        json={"period_id": period_id},
-    ).json()
+        json={"period_id": period_id, "allow_synthetic_demo": True},
+    )
+    assert rec_resp.status_code == 200, rec_resp.text
+    rec = rec_resp.json()
     client.post(
         "/api/v1/ar/receipts",
         headers={"X-CSRF-Token": csrf},
@@ -232,7 +263,8 @@ def test_erp_g_financial_statements_cash_flow_ratios_and_isolation(pg_client):
     ).json()
     p_bs = bs["primary"]
     assert p_bs["equation_balanced"] is True
-    assert p_bs["total_assets_paise"] == 1400000  # 1,200,000 cash + 200,000 AR
+    tax_paise = calc.json()["tax_paise"]
+    assert p_bs["total_assets_paise"] == 1400000 + tax_paise  # 1,200,000 cash + (200,000 + tax) AR
     assert p_bs["total_equity_paise"] == 1400000  # 1,000,000 RE + 400,000 current net profit
     assert bs["comparative"]["total_assets_paise"] == 1000000
 

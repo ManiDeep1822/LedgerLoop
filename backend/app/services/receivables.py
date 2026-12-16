@@ -7,6 +7,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.core.demo import require_synthetic_demo_org
 from app.core.errors import AppError
 from app.models.entities import (
     Account,
@@ -128,6 +129,8 @@ def create_ar_invoice(
     line_objs: list[ARInvoiceLine] = []
     inv_id = f"ARINV-{uuid.uuid4().hex[:10].upper()}"
     for idx, raw in enumerate(items, start=1):
+        if "quantity" in raw:
+            raise AppError(422, "INVALID_QUANTITY_FIELD", "Use qty, not quantity, on AR lines.")
         qty = Decimal(str(raw.get("qty", "1")))
         unit_p = int(raw["unit_price_paise"])
         disc_p = int(raw.get("discount_paise", 0))
@@ -224,6 +227,8 @@ def compute_ar_invoice_tax(
     actor_user_id: str,
     allow_synthetic_demo: bool = False,
 ) -> dict[str, Any]:
+    if allow_synthetic_demo:
+        require_synthetic_demo_org(org_id)
     inv = session.exec(
         select(ARInvoice).where(ARInvoice.org_id == org_id, ARInvoice.id == ar_invoice_id)
     ).first()
@@ -391,6 +396,8 @@ def recognize_ar_invoice_revenue(
     transaction_date: date | None = None,
     allow_synthetic_demo: bool = False,
 ) -> dict[str, Any]:
+    if allow_synthetic_demo:
+        require_synthetic_demo_org(org_id)
     inv = session.exec(
         select(ARInvoice)
         .where(ARInvoice.org_id == org_id, ARInvoice.id == ar_invoice_id)
@@ -404,7 +411,9 @@ def recognize_ar_invoice_revenue(
             "AR_INVOICE_NOT_APPROVED",
             "AR invoice must be approved before revenue recognition & GL posting.",
         )
-    if inv.tax_status in {"unsupported", "pending_ca_review"} and not allow_synthetic_demo:
+    if inv.tax_status in {"uncalculated", "unsupported"} or (
+        inv.tax_status == "pending_ca_review" and not allow_synthetic_demo
+    ):
         raise AppError(
             409,
             "TAX_REVIEW_REQUIRED",

@@ -1,0 +1,74 @@
+{
+  "unbalanced_journals": [
+    {
+      "n": 0
+    }
+  ],
+  "invalid_lines": [
+    {
+      "n": 0
+    }
+  ],
+  "ap_variance": [
+    {
+      "variance": "0"
+    }
+  ],
+  "ar_variance": [
+    {
+      "variance": "0"
+    }
+  ],
+  "ar_tax": [
+    {
+      "tax_status": "uncalculated",
+      "revenue_status": "unrecognized",
+      "count": 60,
+      "tax_paise": "0"
+    },
+    {
+      "tax_status": "uncalculated",
+      "revenue_status": "recognized",
+      "count": 1440,
+      "tax_paise": "0"
+    }
+  ],
+  "bank_continuity": [
+    {
+      "mismatches": 0
+    }
+  ],
+  "bank_gl": [
+    {
+      "account_code": "BNK-AXIS-PAY",
+      "code": "1103",
+      "opening_balance_paise": 200000000,
+      "gl_balance": "0"
+    },
+    {
+      "account_code": "BNK-HDFC-HYD",
+      "code": "1101",
+      "opening_balance_paise": 450000000,
+      "gl_balance": "0"
+    },
+    {
+      "account_code": "BNK-ICICI-BLR",
+      "code": "1102",
+      "opening_balance_paise": 250000000,
+      "gl_balance": "0"
+    },
+    {
+      "account_code": "BNK-SBI-TAX",
+      "code": "1104",
+      "opening_balance_paise": 100000000,
+      "gl_balance": "0"
+    }
+  ],
+  "duplicate_sources": [],
+  "memory_mapping": [
+    {
+      "bank_id": "ledgerloop-demo-6411ea-2026"
+    }
+  ],
+  "rls_cross_tenant_vendors": 0
+}
