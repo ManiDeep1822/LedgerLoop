@@ -86,8 +86,12 @@ def validate_production_settings(settings: Settings) -> None:
     errors: list[str] = []
     if not settings.jwt_secret_key or len(settings.jwt_secret_key) < 32:
         errors.append("JWT_SECRET_KEY must be at least 32 characters in production.")
+    elif settings.jwt_secret_key.startswith("dev-local-"):
+        errors.append("Development fallback JWT_SECRET_KEY is not permitted in production.")
     if not settings.mfa_encryption_key:
         errors.append("MFA_ENCRYPTION_KEY must be explicitly set in production.")
+    elif settings.mfa_encryption_key == "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=":
+        errors.append("Development fallback MFA_ENCRYPTION_KEY is not permitted in production.")
     else:
         try:
             Fernet(settings.mfa_encryption_key.encode("utf-8"))
