@@ -60,6 +60,7 @@ def run_fair_evaluation(
     )
     session.add(run)
     session.commit()
+    set_tenant_context(session, org_id)
 
     hindsight.bootstrap_bank(bank_id, name=f"LedgerLoop Eval {run_id}")
 
@@ -79,6 +80,7 @@ def run_fair_evaluation(
         run.updated_at = datetime.now(UTC)
         session.add(run)
         session.commit()
+        set_tenant_context(session, org_id)
         return run
 
     # Split into 3 balanced rounds; last 6 cases are held-out probe set (never retained)

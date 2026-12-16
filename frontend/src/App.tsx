@@ -50,6 +50,28 @@ import { PaymentsPage } from "@/pages/PaymentsPage";
 import { NewPaymentBatchPage } from "@/pages/NewPaymentBatchPage";
 import { PaymentBatchDetailPage } from "@/pages/PaymentBatchDetailPage";
 import { ApReportPage } from "@/pages/ApReportPage";
+import { CustomersPage } from "@/pages/CustomersPage";
+import { CustomerDetailPage } from "@/pages/CustomerDetailPage";
+import { ArOverviewPage } from "@/pages/ArOverviewPage";
+import { ArInvoicesPage } from "@/pages/ArInvoicesPage";
+import { ArInvoiceDetailPage } from "@/pages/ArInvoiceDetailPage";
+import { ArReceiptsPage } from "@/pages/ArReceiptsPage";
+import { ArAgingPage } from "@/pages/ArAgingPage";
+import { BankAccountsPage } from "@/pages/BankAccountsPage";
+import { BankStatementsPage } from "@/pages/BankStatementsPage";
+import { BankStatementDetailPage } from "@/pages/BankStatementDetailPage";
+import { ReconciliationPage } from "@/pages/ReconciliationPage";
+import { ReconciliationDetailPage } from "@/pages/ReconciliationDetailPage";
+import { ArReportPage } from "@/pages/ArReportPage";
+import { ExecutiveDashboardPage } from "@/pages/ExecutiveDashboardPage";
+import { ReportsHubPage } from "@/pages/ReportsHubPage";
+import { BalanceSheetPage } from "@/pages/BalanceSheetPage";
+import { ProfitLossPage } from "@/pages/ProfitLossPage";
+import { CashFlowPage } from "@/pages/CashFlowPage";
+import { FinancialRatiosPage } from "@/pages/FinancialRatiosPage";
+import { IntelligenceHubPage } from "@/pages/IntelligenceHubPage";
+import { FinancialAssistantPage } from "@/pages/FinancialAssistantPage";
+import { AnomaliesPage } from "@/pages/AnomaliesPage";
 
 export function App() {
   return (
@@ -107,6 +129,28 @@ export function App() {
           <Route path="/payments/new" element={<NewPaymentBatchPage />} />
           <Route path="/payments/:id" element={<PaymentBatchDetailPage />} />
           <Route path="/reports/accounts-payable" element={<ApReportPage />} />
+          <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/customers/:id" element={<CustomerDetailPage />} />
+          <Route path="/ar" element={<ArOverviewPage />} />
+          <Route path="/ar/invoices" element={<ArInvoicesPage />} />
+          <Route path="/ar/invoices/:id" element={<ArInvoiceDetailPage />} />
+          <Route path="/ar/receipts" element={<ArReceiptsPage />} />
+          <Route path="/ar/aging" element={<ArAgingPage />} />
+          <Route path="/banking/accounts" element={<BankAccountsPage />} />
+          <Route path="/banking/statements" element={<BankStatementsPage />} />
+          <Route path="/banking/statements/:id" element={<BankStatementDetailPage />} />
+          <Route path="/reconciliation" element={<ReconciliationPage />} />
+          <Route path="/reconciliation/:id" element={<ReconciliationDetailPage />} />
+          <Route path="/reports/accounts-receivable" element={<ArReportPage />} />
+          <Route path="/dashboard" element={<ExecutiveDashboardPage />} />
+          <Route path="/reports" element={<ReportsHubPage />} />
+          <Route path="/reports/balance-sheet" element={<BalanceSheetPage />} />
+          <Route path="/reports/profit-loss" element={<ProfitLossPage />} />
+          <Route path="/reports/cash-flow" element={<CashFlowPage />} />
+          <Route path="/reports/financial-ratios" element={<FinancialRatiosPage />} />
+          <Route path="/intelligence" element={<IntelligenceHubPage />} />
+          <Route path="/intelligence/assistant" element={<FinancialAssistantPage />} />
+          <Route path="/intelligence/anomalies" element={<AnomaliesPage />} />
         </Route>
       </Route>
     </Routes>

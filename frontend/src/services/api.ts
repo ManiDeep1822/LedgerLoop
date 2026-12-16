@@ -759,4 +759,203 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  // ERP-F: Customers, AR, Banking & Reconciliation
+  listCustomers: (q?: string, status?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (q) qs.set("q", q);
+    if (status) qs.set("status", status);
+    return request<{ total: number; items: Array<Record<string, unknown>> }>(
+      `/customers?${qs.toString()}`,
+      { signal }
+    );
+  },
+  createCustomer: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/customers", { method: "POST", body: JSON.stringify(body) }),
+  getCustomer: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/customers/${encodeURIComponent(id)}`, { signal }),
+  archiveCustomer: (id: string) =>
+    request<Record<string, unknown>>(`/customers/${encodeURIComponent(id)}/archive`, {
+      method: "POST",
+    }),
+  getCustomerStatement: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/customers/${encodeURIComponent(id)}/statement`, { signal }),
+
+  listArInvoices: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/ar/invoices", { signal }),
+  createArInvoice: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/ar/invoices", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getArInvoice: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/ar/invoices/${encodeURIComponent(id)}`, { signal }),
+  computeArTax: (id: string, allowSynthetic = true) =>
+    request<Record<string, unknown>>(`/ar/invoices/${encodeURIComponent(id)}/compute-tax`, {
+      method: "POST",
+      body: JSON.stringify({ allow_synthetic_demo: allowSynthetic }),
+    }),
+  approveArInvoice: (id: string) =>
+    request<Record<string, unknown>>(`/ar/invoices/${encodeURIComponent(id)}/approve`, {
+      method: "POST",
+    }),
+  recognizeArRevenue: (
+    id: string,
+    body: { period_id: string; transaction_date?: string; allow_synthetic_demo?: boolean }
+  ) =>
+    request<Record<string, unknown>>(`/ar/invoices/${encodeURIComponent(id)}/recognize-revenue`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listReceivables: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/ar/receivables", { signal }),
+  listReceipts: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>>; unapplied_credits_paise: number }>(
+      "/ar/receipts",
+      { signal }
+    ),
+  createReceipt: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/ar/receipts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  reverseReceipt: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/ar/receipts/${encodeURIComponent(id)}/reverse`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getArAging: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/ar/aging", { signal }),
+  getArReport: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/reports/accounts-receivable", { signal }),
+  getArGlReconciliation: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/reports/ar-gl-reconciliation", { signal }),
+
+  listBankAccounts: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/banking/accounts", { signal }),
+  createBankAccount: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/banking/accounts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listBankStatements: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/banking/statements", { signal }),
+  getBankStatement: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/banking/statements/${encodeURIComponent(id)}`, { signal }),
+  importBankStatement: (formData: FormData) =>
+    request<Record<string, unknown>>("/banking/statements/import", {
+      method: "POST",
+      body: formData,
+    }),
+
+  listReconWorkspace: (bankAccountId?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (bankAccountId) qs.set("bank_account_id", bankAccountId);
+    return request<Record<string, unknown>>(`/reconciliation/lines?${qs.toString()}`, { signal });
+  },
+  getReconMatch: (id: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(`/reconciliation/matches/${encodeURIComponent(id)}`, {
+      signal,
+    }),
+  runReconMatching: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/reconciliation/run", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  createManualMatch: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>("/reconciliation/matches", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  confirmReconMatch: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/reconciliation/matches/${encodeURIComponent(id)}/confirm`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  rejectReconMatch: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/reconciliation/matches/${encodeURIComponent(id)}/reject`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  unmatchReconMatch: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/reconciliation/matches/${encodeURIComponent(id)}/unmatch`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getReconSummary: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/reconciliation/summary", { signal }),
+
+  // ERP-G: Financial Reporting, Executive Dashboard & Hindsight Intelligence
+  getExecutiveDashboard: (fromDate?: string, toDate?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (fromDate) qs.set("from_date", fromDate);
+    if (toDate) qs.set("to_date", toDate);
+    return request<Record<string, unknown>>(`/dashboard?${qs.toString()}`, { signal });
+  },
+  getBalanceSheet: (asOf?: string, compareAsOf?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (asOf) qs.set("as_of", asOf);
+    if (compareAsOf) qs.set("compare_as_of", compareAsOf);
+    return request<Record<string, unknown>>(`/reports/balance-sheet?${qs.toString()}`, { signal });
+  },
+  getProfitLoss: (fromDate?: string, toDate?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (fromDate) qs.set("from_date", fromDate);
+    if (toDate) qs.set("to_date", toDate);
+    return request<Record<string, unknown>>(`/reports/profit-loss?${qs.toString()}`, { signal });
+  },
+  getCashFlow: (fromDate?: string, toDate?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (fromDate) qs.set("from_date", fromDate);
+    if (toDate) qs.set("to_date", toDate);
+    return request<Record<string, unknown>>(`/reports/cash-flow?${qs.toString()}`, { signal });
+  },
+  getFinancialRatios: (asOf?: string, fromDate?: string, toDate?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (asOf) qs.set("as_of", asOf);
+    if (fromDate) qs.set("from_date", fromDate);
+    if (toDate) qs.set("to_date", toDate);
+    return request<Record<string, unknown>>(`/reports/financial-ratios?${qs.toString()}`, { signal });
+  },
+  getAccountDrilldown: (accountId: string, signal?: AbortSignal) =>
+    request<Record<string, unknown>>(
+      `/reports/drilldown?account_id=${encodeURIComponent(accountId)}`,
+      { signal }
+    ),
+
+  listMemoryEvents: (module?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (module) qs.set("module", module);
+    return request<{ items: Array<Record<string, unknown>> }>(`/memory/events?${qs.toString()}`, {
+      signal,
+    });
+  },
+  supersedeMemoryEvent: (id: string, body: { reason: string; replacement_decision?: string }) =>
+    request<Record<string, unknown>>(`/memory/events/${encodeURIComponent(id)}/supersede`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getIntelligenceSummary: (signal?: AbortSignal) =>
+    request<Record<string, unknown>>("/intelligence/summary", { signal }),
+  getPolicyPrecedence: (policyVersion = "v1", signal?: AbortSignal) =>
+    request<Record<string, unknown>>(
+      `/intelligence/precedence?policy_version=${encodeURIComponent(policyVersion)}`,
+      { signal }
+    ),
+  askFinancialAssistant: (body: { question: string; from_date?: string; to_date?: string }) =>
+    request<Record<string, unknown>>("/intelligence/assistant/ask", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listAssistantHistory: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/intelligence/assistant/history", { signal }),
+  listAnomalies: (signal?: AbortSignal) =>
+    request<{ items: Array<Record<string, unknown>> }>("/intelligence/anomalies", { signal }),
+  scanAnomalies: () =>
+    request<Record<string, unknown>>("/intelligence/anomalies/scan", { method: "POST" }),
+  reviewAnomaly: (id: string, status: "reviewed" | "dismissed") =>
+    request<Record<string, unknown>>(`/intelligence/anomalies/${encodeURIComponent(id)}/review`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    }),
 };

@@ -12,7 +12,7 @@ from app.core.database import engine
 from app.core.tenant import set_tenant_context
 from app.integrations.clamav import ClamAVScanner
 from app.integrations.storage import S3StorageAdapter
-from app.models.entities import AuditEvent, Document, DocumentJob
+from app.models.entities import AuditEvent, Document, DocumentJob, WorkerHeartbeat
 from app.services.extractor import extract_document_fields
 
 logger = logging.getLogger("ledgerloop.document_worker")
@@ -194,12 +194,29 @@ def run_worker_loop(poll_interval: float = 2.0) -> None:
 
                 org_ids = [o.id for o in session.exec(select(Organization)).all()]
                 processed_any = False
+                processed_count = 0
                 for org_id in org_ids:
                     set_tenant_context(session, org_id)
                     job = claim_next_job(session, worker_id)
                     if job is not None:
                         process_document_job(session, storage, scanner, job)
                         processed_any = True
+                        processed_count += 1
+                hb = session.get(WorkerHeartbeat, worker_id)
+                if hb is None:
+                    hb = WorkerHeartbeat(
+                        worker_name=worker_id,
+                        status="healthy",
+                        last_seen_at=datetime.now(UTC),
+                        processed_jobs=processed_count,
+                        details_json={"orgs_polled": len(org_ids)},
+                    )
+                else:
+                    hb.last_seen_at = datetime.now(UTC)
+                    hb.processed_jobs += processed_count
+                    hb.details_json = {"orgs_polled": len(org_ids)}
+                session.add(hb)
+                session.commit()
                 if not processed_any:
                     time.sleep(poll_interval)
         except Exception as exc:

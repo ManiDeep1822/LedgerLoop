@@ -454,6 +454,96 @@ test.describe("ERP-A Visual & Functional QA", () => {
     await expect(page.getByText("AP Subledger Reconciled")).toBeVisible({ timeout: 10000 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "ap-reconciliation-1440x900.png") });
 
+    // ERP-F routes & screenshots
+    await page.goto("/customers");
+    await expect(page.getByRole("heading", { name: "Customers" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "customers-1440x900.png") });
+
+    await page.goto("/ar");
+    await expect(
+      page.getByRole("heading", { name: "Accounts Receivable Subledger" })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "ar-subledger-1440x900.png") });
+
+    await page.goto("/ar/invoices");
+    await expect(page.getByRole("heading", { name: "Customer Invoices (AR)" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "ar-invoices-1440x900.png") });
+
+    await page.goto("/ar/receipts");
+    await expect(
+      page.getByRole("heading", { name: /Customer Receipts & Unapplied Cash/i })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "ar-receipts-1440x900.png") });
+
+    await page.goto("/ar/aging");
+    await expect(page.getByRole("heading", { name: "Accounts Receivable Aging" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "ar-aging-1440x900.png") });
+
+    await page.goto("/banking/accounts");
+    await expect(page.getByRole("heading", { name: "Bank Accounts" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "bank-accounts-1440x900.png") });
+
+    await page.goto("/banking/statements");
+    await expect(page.getByRole("heading", { name: "Bank Statements" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "bank-statements-1440x900.png") });
+
+    await page.goto("/reconciliation");
+    await expect(
+      page.getByRole("heading", { name: "Bank Reconciliation Workspace" })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "reconciliation-1440x900.png") });
+
+    await page.goto("/reports/accounts-receivable");
+    await expect(
+      page.getByRole("heading", { name: /Accounts Receivable & Reconciliation Report/i })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "ar-report-1440x900.png") });
+
+    // ERP-G routes & screenshots
+    await page.goto("/dashboard");
+    await expect(
+      page.getByRole("heading", { name: "Executive Financial Dashboard" })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "executive-dashboard-1440x900.png") });
+
+    await page.goto("/reports");
+    await expect(
+      page.getByRole("heading", { name: /Financial & Compliance Reports/i })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "reports-hub-1440x900.png") });
+
+    await page.goto("/reports/balance-sheet");
+    await expect(page.getByRole("heading", { name: "Balance Sheet" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "balance-sheet-1440x900.png") });
+
+    await page.goto("/reports/profit-loss");
+    await expect(page.getByRole("heading", { name: /Profit & Loss Statement/i })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "profit-loss-1440x900.png") });
+
+    await page.goto("/reports/cash-flow");
+    await expect(page.getByRole("heading", { name: /Cash Flow Statement/i })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "cash-flow-1440x900.png") });
+
+    await page.goto("/reports/financial-ratios");
+    await expect(page.getByRole("heading", { name: "Financial Ratios" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "financial-ratios-1440x900.png") });
+
+    await page.goto("/intelligence");
+    await expect(
+      page.getByRole("heading", { name: "Hindsight Organizational Intelligence" })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "intelligence-hub-1440x900.png") });
+
+    await page.goto("/intelligence/assistant");
+    await expect(
+      page.getByRole("heading", { name: /Financial Intelligence Assistant/i })
+    ).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "financial-assistant-1440x900.png") });
+
+    await page.goto("/intelligence/anomalies");
+    await expect(page.getByRole("heading", { name: "Proactive Anomaly Review" })).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "anomalies-1440x900.png") });
+
     expect(consoleErrors).toEqual([]);
   });
 });

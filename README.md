@@ -1,9 +1,11 @@
 # LedgerLoop
 
-**Accounts Payable Exception-Resolution Decision-Support Platform**  
-*Hack with Hyderabad 4.0 · Operations & Support · Accounts Payable Agent*
+**Enterprise Financial ERP & Hindsight-Powered AP/AR Decision Platform**  
+*Production ERP Branch (`feat/production-erp`, RC `v2.0.0-erp-rc2`) · Preserved Hackathon MVP (`main` @ `c161629`, tag `v1.0.0-hackathon`)*
 
-LedgerLoop turns verified invoice-exception resolutions into retrievable institutional experience using **Hindsight Cloud**, making subsequent AP recommendations more useful, evidence-gated, and auditable without delegating payment authority to AI.
+LedgerLoop combines a **PostgreSQL 16 multi-tenant ERP** (Master Data, Document OCR/ClamAV Pipeline, Double-Entry Accounting, Versioned Indian GST/TDS, Procure-to-Pay, Accounts Receivable, Bank Reconciliation, Financial Statements) with **Hindsight Cloud** institutional memory and deterministic policy gates.
+
+> See [FINAL_RELEASE_ACCEPTANCE_REPORT.md](docs/FINAL_RELEASE_ACCEPTANCE_REPORT.md), [ERP_H_IMPLEMENTATION_REPORT.md](docs/ERP_H_IMPLEMENTATION_REPORT.md), [PRODUCTION_DEPLOYMENT_GUIDE.md](docs/PRODUCTION_DEPLOYMENT_GUIDE.md), and [SECURITY_AUDIT_REPORT.md](docs/SECURITY_AUDIT_REPORT.md) for release acceptance and hardening details.
 
 ---
 

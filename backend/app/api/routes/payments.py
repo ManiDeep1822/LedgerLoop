@@ -59,6 +59,8 @@ class SettlementIn(BaseModel):
     period_id: str
     status: str = "verified"
     evidence_note: str = ""
+    evidence_document_id: str | None = None
+    evidence_type: str = "utr_advice"
 
 
 class ReverseSettlementIn(BaseModel):
@@ -347,6 +349,8 @@ def record_settlement_route(
         period_id=body.period_id,
         status=body.status,
         evidence_note=body.evidence_note,
+        evidence_document_id=body.evidence_document_id,
+        evidence_type=body.evidence_type,
     )
     eid = ev.id
     session.commit()
