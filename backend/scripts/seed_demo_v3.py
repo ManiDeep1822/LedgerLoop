@@ -777,7 +777,9 @@ def main():
                         {
                             "type": "missing_grn",
                             "severity": "high",
-                            "message": "No goods receipt exists; hold approval pending delivery evidence",
+                            "message": (
+                                "No goods receipt exists; hold approval pending delivery evidence"
+                            ),
                             "po_id": po.id,
                         }
                     ],
