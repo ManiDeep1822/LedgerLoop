@@ -68,6 +68,19 @@ def test_production_config_fails_closed() -> None:
     )
     validate_production_settings(good)
 
+    dev_fallback = Settings(
+        app_env="production",
+        database_url="postgresql+psycopg://app:pass@postgres:5432/ledgerloop_erp",
+        jwt_secret_key="dev-local-jwt-secret-key-at-least-48-chars-long-0001",
+        mfa_encryption_key="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        cookie_secure=True,
+        demo_reset_enabled=False,
+        cors_origins="https://erp.example.com",
+        trusted_hosts="erp.example.com",
+    )
+    with pytest.raises(RuntimeError, match="Development fallback"):
+        validate_production_settings(dev_fallback)
+
 
 def test_mfa_key_rotation_and_secret_redaction() -> None:
     old_key = Fernet.generate_key().decode()
