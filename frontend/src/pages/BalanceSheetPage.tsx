@@ -4,7 +4,7 @@ import { api } from "@/services/api";
 import { formatINR } from "@/lib/format";
 
 export function BalanceSheetPage() {
-  const [asOf, setAsOf] = useState("2026-04-30");
+  const [asOf, setAsOf] = useState("2026-12-16");
   const [drillAcct, setDrillAcct] = useState("");
   const { data, isLoading } = useQuery({
     queryKey: ["balance-sheet", asOf],
