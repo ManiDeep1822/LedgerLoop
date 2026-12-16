@@ -89,14 +89,19 @@ def recall_reconciliation_precedents(
         return [
             {
                 "memory_id": it.memory_id,
-                "content": it.text,
+                "content": it.reason,
                 "score": getattr(it, "score", 1.0),
-                "metadata": getattr(it, "metadata", {}),
+                "metadata": {
+                    "source_case_id": it.source_case_id,
+                    "policy_version": it.policy_version,
+                },
             }
             for it in res.items[:3]
         ]
     except Exception:
         return []
+    finally:
+        adapter.close()
 
 
 def _retain_reconciliation_learning(
@@ -126,7 +131,7 @@ def _retain_reconciliation_learning(
             bank_id=bank_id,
             document_id=f"recon-{match.id}-{action}",
             content=content,
-            tags=[f"recon:{action}", f"match_type:{match.match_type}"],
+            tags=["vendor:bank_recon", f"recon:{action}", f"match_type:{match.match_type}"],
             metadata={
                 "match_id": match.id,
                 "action": action,
@@ -140,6 +145,8 @@ def _retain_reconciliation_learning(
         return None
     except Exception:
         return None
+    finally:
+        adapter.close()
 
 
 def _line_amount(line: BankStatementLine) -> int:
