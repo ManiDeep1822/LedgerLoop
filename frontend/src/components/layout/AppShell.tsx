@@ -251,239 +251,78 @@ export function AppShell() {
           </div>
         </div>
 
-        <nav className="space-y-1 p-3" aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-[#F1F5F9] text-[#0F172A]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-
-          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-            Procurement &amp; AP
-          </div>
-          {ERP_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-[#F1F5F9] text-[#0F172A]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-
-          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-            Accounting &amp; GL
-          </div>
-          {ACCOUNTING_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === "/accounting"}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-[#F1F5F9] text-[#0F172A]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-
-          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-            Tax &amp; Compliance
-          </div>
-          {TAX_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === "/tax"}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-[#F1F5F9] text-[#0F172A]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-
-          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-            Approvals &amp; Payments
-          </div>
-          {AP_PAYMENTS_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === "/payables" || item.to === "/payments" || item.to === "/approvals"}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-[#F1F5F9] text-[#0F172A]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-
-          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-            Receivables &amp; Banking
-          </div>
-          {AR_BANKING_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={
-                  item.to === "/ar" ||
-                  item.to === "/customers" ||
-                  item.to === "/banking/accounts" ||
-                  item.to === "/banking/statements" ||
-                  item.to === "/reconciliation"
-                }
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-[#F1F5F9] text-[#0F172A]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-
-          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-            Reports &amp; Intelligence
-          </div>
-          {INTELLIGENCE_REPORT_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === "/reports" || item.to === "/intelligence"}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-[#F1F5F9] text-[#0F172A]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-
-          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-            Evaluation
-          </div>
-          {EVAL_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-[#F1F5F9] text-[#0F172A]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-
-          <div className="pt-4 pb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-            Settings
-          </div>
-          {SETTINGS_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-[#F1F5F9] text-[#0F172A]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
+        <nav className="p-3" aria-label="Primary navigation">
+          {[
+            { title: "Workspace", items: NAV_ITEMS, exactPaths: [] as string[] },
+            { title: "Procurement & AP", items: ERP_ITEMS, exactPaths: [] as string[] },
+            { title: "Accounting & GL", items: ACCOUNTING_ITEMS, exactPaths: ["/accounting"] },
+            { title: "Tax & Compliance", items: TAX_ITEMS, exactPaths: ["/tax"] },
+            {
+              title: "Approvals & Payments",
+              items: AP_PAYMENTS_ITEMS,
+              exactPaths: ["/payables", "/payments", "/approvals"],
+            },
+            {
+              title: "Receivables & Banking",
+              items: AR_BANKING_ITEMS,
+              exactPaths: [
+                "/ar",
+                "/customers",
+                "/banking/accounts",
+                "/banking/statements",
+                "/reconciliation",
+              ],
+            },
+            {
+              title: "Reports & Intelligence",
+              items: INTELLIGENCE_REPORT_ITEMS,
+              exactPaths: ["/reports", "/intelligence"],
+            },
+            { title: "Evaluation", items: EVAL_ITEMS, exactPaths: [] as string[] },
+            { title: "Settings", items: SETTINGS_ITEMS, exactPaths: [] as string[] },
+          ].map((section) => (
+            <div
+              key={section.title}
+              className="mt-3 border-t border-[#E2E8F0] pt-3 first:mt-0 first:border-t-0 first:pt-0"
+            >
+              <div className="mb-1.5 flex items-center border-l-2 border-[#0F766E] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#0F766E]">
+                {section.title}
+              </div>
+              <div className="space-y-0.5">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={section.exactPaths.includes(item.to)}
+                      onClick={() => setMobileOpen(false)}
+                      className={({ isActive }) =>
+                        cn(
+                          "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                          isActive
+                            ? "bg-[#F1F5F9] text-[#0F172A]"
+                            : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                        )
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              isActive ? "text-[#0F766E]" : "text-[#64748B]"
+                            )}
+                          />
+                          <span>{item.label}</span>
+                        </>
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
       </div>
 
