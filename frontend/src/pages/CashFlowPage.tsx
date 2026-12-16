@@ -12,8 +12,8 @@ export function CashFlowPage() {
   });
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
             Cash Flow Statement (Direct Method)
@@ -31,6 +31,7 @@ export function CashFlowPage() {
           Export CSV
         </a>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       <div className="flex gap-2 text-[13px]">
         <input
@@ -79,6 +80,7 @@ export function CashFlowPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

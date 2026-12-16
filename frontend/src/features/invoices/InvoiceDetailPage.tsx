@@ -33,8 +33,8 @@ export function InvoiceDetailPage() {
   const inv = data.invoice;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/invoices" className="text-xs font-medium text-[#0F766E] hover:underline">
             ← Back to Invoices
@@ -61,6 +61,7 @@ export function InvoiceDetailPage() {
         </div>
       </div>
 
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
       <section className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
         <table className="w-full border-collapse text-left text-[13px]">
           <thead className="bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
@@ -169,6 +170,7 @@ export function InvoiceDetailPage() {
           ))}
         </div>
       </section>
+      </div>
     </div>
   );
 }

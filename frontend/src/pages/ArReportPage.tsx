@@ -19,8 +19,8 @@ export function ArReportPage() {
   const recon = reconData ?? {};
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
             Accounts Receivable &amp; Reconciliation Report
@@ -36,6 +36,7 @@ export function ArReportPage() {
           Export AR CSV
         </a>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 space-y-1">
@@ -78,6 +79,7 @@ export function ArReportPage() {
           {String(recon.unmatched_lines_count ?? 0)} · Unmatched Amount:{" "}
           {formatINR(Number(recon.unmatched_amount_paise ?? 0))}
         </div>
+      </div>
       </div>
     </div>
   );

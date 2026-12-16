@@ -40,8 +40,8 @@ export function PurchaseOrderDetailPage() {
   const po = data.purchase_order;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <Link
             to="/procurement/purchase-orders"
@@ -83,7 +83,7 @@ export function PurchaseOrderDetailPage() {
         </div>
       </div>
 
-      <section className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
+      <section className="overflow-auto rounded-lg border border-[#E2E8F0] bg-white lg:min-h-0 lg:flex-1">
         <table className="w-full border-collapse text-left text-[13px]">
           <thead className="bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
             <tr>

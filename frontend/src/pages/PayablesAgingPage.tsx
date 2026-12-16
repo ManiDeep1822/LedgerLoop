@@ -12,14 +12,15 @@ export function PayablesAgingPage() {
   const rows = (data?.rows as Array<Record<string, unknown>>) ?? [];
 
   return (
-    <div className="space-y-5">
-      <div>
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0">
         <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">AP Aging Report</h1>
         <p className="mt-0.5 text-[13px] text-[#64748B]">
           As of {String(data?.as_of ?? "today")} · Total Outstanding:{" "}
           {formatINR(Number(data?.total_outstanding_paise ?? 0))}
         </p>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       <div className="grid gap-3 sm:grid-cols-5">
         {[
@@ -63,6 +64,7 @@ export function PayablesAgingPage() {
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );

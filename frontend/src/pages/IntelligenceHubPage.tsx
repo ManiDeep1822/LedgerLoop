@@ -15,8 +15,8 @@ export function IntelligenceHubPage() {
   const order = (precData?.precedence_order ?? []) as string[];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
             Hindsight Organizational Intelligence
@@ -40,6 +40,7 @@ export function IntelligenceHubPage() {
           </Link>
         </div>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-3.5">
@@ -77,6 +78,7 @@ export function IntelligenceHubPage() {
             <li key={step}>{step}</li>
           ))}
         </ol>
+      </div>
       </div>
     </div>
   );

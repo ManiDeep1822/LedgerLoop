@@ -14,8 +14,8 @@ const REPORT_LINKS = [
 
 export function ReportsHubPage() {
   return (
-    <div className="space-y-5">
-      <div>
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0">
         <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
           Financial &amp; Compliance Reports
         </h1>
@@ -23,6 +23,7 @@ export function ReportsHubPage() {
           All reports are deterministically derived from posted journal entries and verified subledgers.
         </p>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {REPORT_LINKS.map((r) => (
           <Link
@@ -34,6 +35,7 @@ export function ReportsHubPage() {
             <div className="mt-1 text-[12px] text-[#64748B]">{r.desc}</div>
           </Link>
         ))}
+      </div>
       </div>
     </div>
   );

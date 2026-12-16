@@ -54,8 +54,8 @@ export function ArInvoicesPage() {
   const customers = custData?.items ?? [];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5 lg:h-full lg:min-h-0">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
             Customer Invoices (AR)
@@ -71,6 +71,7 @@ export function ArInvoicesPage() {
           {showNew ? "Close" : "New AR Invoice"}
         </button>
       </div>
+      <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
 
       {showNew && (
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 space-y-3">
@@ -159,6 +160,7 @@ export function ArInvoicesPage() {
             )}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );
