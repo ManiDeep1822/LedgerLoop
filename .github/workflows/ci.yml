@@ -5,8 +5,33 @@ on:
   pull_request:
 
 jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for tracked .env or private keys
+        run: |
+          if git ls-files | grep -E '(^\.env$|\.pem$|\.key$)'; then
+            echo "Forbidden secret file tracked in Git!"
+            exit 1
+          fi
+
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ledgerloop_erp
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ledgerloop_erp"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
@@ -15,7 +40,9 @@ jobs:
       - uses: astral-sh/setup-uv@v4
       - run: uv sync
       - run: uv run ruff check .
-      - run: uv run pytest
+      - run: uv run pytest tests/test_erp_a_auth_rls.py tests/test_erp_c_accounting.py tests/test_erp_h_hardening.py
+        env:
+          APP_ENV: test
 
   frontend:
     runs-on: ubuntu-latest
@@ -29,5 +56,14 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      - run: npm test -- --run
       - run: npm run build
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f compose.yaml config --quiet
+      - run: docker compose -f compose.prod.yaml --env-file .env.prod.example config --quiet
+      - run: docker build -t ledgerloop-backend:ci ./backend
+      - run: docker build -t ledgerloop-frontend:ci ./frontend

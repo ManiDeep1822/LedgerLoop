@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
@@ -11,7 +11,9 @@ from app.core.auth import AuthContext, get_current_auth, require_csrf, require_r
 from app.core.config import Settings, get_settings
 from app.core.database import get_session
 from app.core.errors import AppError
-from app.core.security import ALL_ROLES, hash_password, hash_token
+from app.core.security import ALL_ROLES, auth_rate_limiter, get_client_ip, hash_password, hash_token
+from app.core.tenant import set_tenant_context
+from app.integrations.email import send_transactional_email
 from app.models.entities import (
     Invitation,
     OrganizationMembership,
@@ -104,6 +106,17 @@ def create_invitation(
         expires_at=now + timedelta(days=7),
         created_at=now,
     )
+    set_tenant_context(session, auth.org_id)
+    send_transactional_email(
+        session,
+        settings=settings,
+        org_id=auth.org_id,
+        recipient_email=inv.email,
+        template="org_invitation",
+        subject="You have been invited to LedgerLoop",
+        html_body=f"<p>You have been invited as {inv.role}.</p>",
+        text_body=f"You have been invited as {inv.role}.",
+    )
     session.add(inv)
     session.commit()
     out: dict = {"id": inv.id, "email": inv.email, "role": inv.role}
@@ -115,8 +128,15 @@ def create_invitation(
 @router.post("/invitations/accept")
 def accept_invitation(
     body: AcceptInviteRequest,
+    request: Request,
     session: Annotated[Session, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ):
+    client_ip = get_client_ip(request)
+    if not auth_rate_limiter.check_and_record(
+        f"invite_accept:{client_ip}", session=session, enabled=settings.rate_limit_enabled
+    ):
+        raise AppError(429, "RATE_LIMITED", "Too many invitation attempts. Please wait and retry.")
     inv = session.exec(
         select(Invitation).where(Invitation.token_hash == hash_token(body.token))
     ).first()

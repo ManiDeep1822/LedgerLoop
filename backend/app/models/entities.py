@@ -2111,3 +2111,41 @@ class AssistantQuery(SQLModel, table=True):
     )
     model_used: str = Field(default="deterministic")
     created_at: datetime = Field(default_factory=utc_now)
+
+
+class RateLimitBucket(SQLModel, table=True):
+    __tablename__ = "rate_limit_buckets"
+
+    bucket_key: str = Field(primary_key=True)
+    window_started_at: datetime = Field(default_factory=utc_now)
+    request_count: int = Field(default=1)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class EmailDelivery(SQLModel, table=True):
+    __tablename__ = "email_deliveries"
+
+    id: str = Field(primary_key=True)
+    org_id: str = Field(foreign_key="organizations.id", index=True)
+    recipient_email: str = Field(index=True)
+    template: str = Field(index=True)
+    subject: str
+    # queued | sent | failed | blocked_unconfigured
+    status: str = Field(default="queued", index=True)
+    provider_message_id: str | None = Field(default=None)
+    attempts: int = Field(default=0)
+    last_error: str | None = Field(default=None)
+    created_at: datetime = Field(default_factory=utc_now)
+    sent_at: datetime | None = Field(default=None)
+
+
+class WorkerHeartbeat(SQLModel, table=True):
+    __tablename__ = "worker_heartbeats"
+
+    worker_name: str = Field(primary_key=True)
+    status: str = Field(default="healthy")
+    last_seen_at: datetime = Field(default_factory=utc_now)
+    processed_jobs: int = Field(default=0)
+    details_json: dict[str, Any] = Field(
+        default_factory=dict, sa_column=Column(JSON, nullable=False)
+    )

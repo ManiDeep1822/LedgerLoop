@@ -17,6 +17,7 @@ from app.core.auth import (
 )
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
+from app.core.security import api_rate_limiter
 from app.core.tenant import set_tenant_context
 from app.integrations.clamav import ClamAVScanner
 from app.integrations.storage import (
@@ -119,6 +120,12 @@ async def upload_document(
 ):
     if entity_type not in {"inbox", "vendor", "purchase_order", "goods_receipt", "invoice"}:
         raise AppError(400, "INVALID_ENTITY_TYPE", "Unsupported entity_type.")
+    if not api_rate_limiter.check_and_record(
+        f"doc_upload:{auth.org_id}:{auth.user_id}",
+        session=session,
+        enabled=settings.rate_limit_enabled,
+    ):
+        raise AppError(429, "RATE_LIMITED", "Too many document uploads. Please wait and retry.")
 
     data = await file.read()
     if not data:

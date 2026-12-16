@@ -9,7 +9,9 @@ from fastapi import APIRouter, Depends, Response
 from sqlmodel import Session
 
 from app.core.auth import AuthContext, get_tenant_session, require_roles
-from app.core.security import ALL_ROLES
+from app.core.config import get_settings
+from app.core.errors import AppError
+from app.core.security import ALL_ROLES, api_rate_limiter
 from app.services.reporting import (
     compute_balance_sheet,
     compute_cash_flow,
@@ -56,6 +58,12 @@ def balance_sheet_route(
         compare_as_of=compare_as_of,
     )
     if format == "csv":
+        if not api_rate_limiter.check_and_record(
+            f"report_export:{auth.org_id}:{auth.user_id}",
+            session=session,
+            enabled=get_settings().rate_limit_enabled,
+        ):
+            raise AppError(429, "RATE_LIMITED", "Too many report exports. Please wait and retry.")
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["Section", "Code", "Account", "Balance Paise"])
@@ -97,6 +105,12 @@ def profit_loss_route(
         compare_to=compare_to,
     )
     if format == "csv":
+        if not api_rate_limiter.check_and_record(
+            f"report_export:{auth.org_id}:{auth.user_id}",
+            session=session,
+            enabled=get_settings().rate_limit_enabled,
+        ):
+            raise AppError(429, "RATE_LIMITED", "Too many report exports. Please wait and retry.")
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["Section", "Code", "Account", "Amount Paise"])
@@ -131,6 +145,12 @@ def cash_flow_route(
         session, org_id=auth.org_id, from_date=from_date or s, to_date=to_date or e
     )
     if format == "csv":
+        if not api_rate_limiter.check_and_record(
+            f"report_export:{auth.org_id}:{auth.user_id}",
+            session=session,
+            enabled=get_settings().rate_limit_enabled,
+        ):
+            raise AppError(429, "RATE_LIMITED", "Too many report exports. Please wait and retry.")
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["Activity", "Journal", "Date", "Description", "Cash Delta Paise"])

@@ -25,12 +25,14 @@ from app.core.security import (
     encrypt_mfa_secret,
     generate_mfa_secret,
     generate_recovery_codes,
+    get_client_ip,
     hash_password,
     hash_token,
     verify_password,
     verify_totp_code,
 )
 from app.core.tenant import set_tenant_context
+from app.integrations.email import send_transactional_email
 from app.models.entities import (
     EmailVerificationToken,
     MemoryBankMapping,
@@ -168,10 +170,21 @@ class MfaCodeBody(BaseModel):
 @router.post("/register-org", status_code=201)
 def register_organization(
     body: RegisterOrgRequest,
+    request: Request,
     response: Response,
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_settings)],
 ):
+    client_ip = get_client_ip(request)
+    if not auth_rate_limiter.check_and_record(
+        f"register:{client_ip}",
+        session=session,
+        max_requests=100,
+        enabled=settings.rate_limit_enabled,
+    ):
+        raise AppError(
+            429, "RATE_LIMITED", "Too many registration attempts. Please wait and retry."
+        )
     email = body.email.strip().lower()
     if session.exec(select(User).where(User.email == email)).first() is not None:
         raise AppError(409, "EMAIL_EXISTS", "An account with this email already exists.")
@@ -254,6 +267,16 @@ def register_organization(
         membership=membership,
         mfa_verified=False,
     )
+    send_transactional_email(
+        session,
+        settings=settings,
+        org_id=org.id,
+        recipient_email=user.email,
+        template="verify_email",
+        subject="Verify your LedgerLoop account",
+        html_body="<p>Please verify your LedgerLoop email address.</p>",
+        text_body="Please verify your LedgerLoop email address.",
+    )
     session.commit()
 
     out: dict = {
@@ -273,9 +296,11 @@ def login(
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_settings)],
 ):
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = get_client_ip(request)
     email = body.email.strip().lower()
-    if not auth_rate_limiter.check_and_record(f"login:{client_ip}:{email}"):
+    if not auth_rate_limiter.check_and_record(
+        f"login:{client_ip}:{email}", session=session, enabled=settings.rate_limit_enabled
+    ):
         raise AppError(429, "RATE_LIMITED", "Too many login attempts. Please wait and retry.")
 
     user = session.exec(select(User).where(User.email == email)).first()
@@ -542,9 +567,11 @@ def request_password_reset(
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_settings)],
 ):
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = get_client_ip(request)
     email = body.email.strip().lower()
-    if not auth_rate_limiter.check_and_record(f"pwreset:{client_ip}:{email}"):
+    if not auth_rate_limiter.check_and_record(
+        f"pwreset:{client_ip}:{email}", session=session, enabled=settings.rate_limit_enabled
+    ):
         raise AppError(429, "RATE_LIMITED", "Too many password reset requests.")
 
     user = session.exec(select(User).where(User.email == email)).first()
@@ -561,6 +588,21 @@ def request_password_reset(
                 created_at=now,
             )
         )
+        mem = session.exec(
+            select(OrganizationMembership).where(OrganizationMembership.user_id == user.id)
+        ).first()
+        if mem is not None:
+            set_tenant_context(session, mem.org_id)
+            send_transactional_email(
+                session,
+                settings=settings,
+                org_id=mem.org_id,
+                recipient_email=user.email,
+                template="password_reset",
+                subject="LedgerLoop password reset request",
+                html_body="<p>A password reset was requested for your account.</p>",
+                text_body="A password reset was requested for your account.",
+            )
         session.commit()
 
     resp: dict = {"accepted": True}
@@ -677,8 +719,10 @@ def verify_mfa(
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_settings)],
 ):
-    client_ip = request.client.host if request.client else "unknown"
-    if not auth_rate_limiter.check_and_record(f"mfa:{client_ip}:{auth.user_id}"):
+    client_ip = get_client_ip(request)
+    if not auth_rate_limiter.check_and_record(
+        f"mfa:{client_ip}:{auth.user_id}", session=session, enabled=settings.rate_limit_enabled
+    ):
         raise AppError(429, "RATE_LIMITED", "Too many MFA verification attempts.")
 
     user = session.get(User, auth.user_id)

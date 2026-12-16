@@ -174,6 +174,7 @@ def test_postgres_role_and_alembic_head(pg_engines):
             "0005_erp_e",
             "0006_erp_f",
             "0007_erp_g",
+            "0008_erp_h",
         )
 
         rls_tables = conn.execute(

@@ -164,6 +164,7 @@ def test_erp_b_alembic_and_rls_on_new_tables(pg_engines):
             "0005_erp_e",
             "0006_erp_f",
             "0007_erp_g",
+            "0008_erp_h",
         )
         rls_count = conn.execute(
             text("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND rowsecurity=true")

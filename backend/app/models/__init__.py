@@ -24,6 +24,7 @@ from app.models.entities import (
     Document,
     DocumentJob,
     DocumentVersion,
+    EmailDelivery,
     EmailVerificationToken,
     EvaluationResult,
     EvaluationRun,
@@ -57,6 +58,7 @@ from app.models.entities import (
     PostingIdempotencyRecord,
     Proposal,
     PurchaseOrder,
+    RateLimitBucket,
     ReceiptAllocation,
     Receivable,
     ReconciliationAllocation,
@@ -81,6 +83,7 @@ from app.models.entities import (
     User,
     Vendor,
     VendorBankChangeRequest,
+    WorkerHeartbeat,
 )
 
 __all__ = [
@@ -164,7 +167,10 @@ __all__ = [
     "TaxRegime",
     "TaxRuleVersion",
     "CompliancePeriod",
+    "EmailDelivery",
+    "RateLimitBucket",
     "User",
     "Vendor",
     "VendorBankChangeRequest",
+    "WorkerHeartbeat",
 ]

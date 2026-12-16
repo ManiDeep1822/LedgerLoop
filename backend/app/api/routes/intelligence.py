@@ -13,8 +13,9 @@ from app.core.auth import (
     require_csrf,
     require_roles,
 )
+from app.core.config import get_settings
 from app.core.errors import AppError
-from app.core.security import ALL_ROLES
+from app.core.security import ALL_ROLES, api_rate_limiter
 from app.core.tenant import set_tenant_context
 from app.models.entities import AnomalyFinding, AssistantQuery, MemoryEvent
 from app.services.intelligence import (
@@ -186,6 +187,12 @@ def ask_assistant_route(
     session: Annotated[Session, Depends(get_tenant_session)],
     _csrf: Annotated[None, Depends(require_csrf)],
 ) -> dict[str, Any]:
+    if not api_rate_limiter.check_and_record(
+        f"assistant:{auth.org_id}:{auth.user_id}",
+        session=session,
+        enabled=get_settings().rate_limit_enabled,
+    ):
+        raise AppError(429, "RATE_LIMITED", "Too many assistant requests. Please slow down.")
     aq = answer_financial_question(
         session,
         org_id=auth.org_id,

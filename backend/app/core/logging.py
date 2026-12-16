@@ -4,7 +4,13 @@ import re
 SECRET_PATTERNS = [
     re.compile(r"(Bearer\s+)[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE),
     re.compile(r"gsk_[A-Za-z0-9]{10,}"),
+    re.compile(r"re_[A-Za-z0-9_]{10,}"),
+    re.compile(r"(postgresql(?:\+\w+)?://[^:\s]+:)[^@\s]+(@)", re.IGNORECASE),
     re.compile(r"(api[_-]?key\s*[=:]\s*)['\"]?[^\s'\"]+['\"]?", re.IGNORECASE),
+    re.compile(
+        r"(jwt_secret_key|mfa_encryption_key|secret_key)\s*[=:]\s*['\"]?[^\s'\"]+['\"]?",
+        re.IGNORECASE,
+    ),
 ]
 
 
